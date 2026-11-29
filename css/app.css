@@ -208,3 +208,34 @@ th .info{text-transform:none;letter-spacing:0}.kl{display:flex;align-items:cente
 @keyframes nudgeglow{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.9)}50%{box-shadow:0 0 0 12px rgba(34,197,94,0)}}
 .nudge-label:not(:empty){display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(34,197,94,.22);color:#4ade80;font-size:13px;font-weight:700}
 .nudge-label:not(:empty)::before{content:'\2191';font-size:15px;font-weight:800;animation:nudgeup .9s ease-in-out infinite}
+/* Phase 19: compare stores UI */
+.cmp-body{display:flex;flex-direction:column;gap:14px}
+.cmp-wrap{position:relative}
+.cmp-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cmp-bar .cmp-q{flex:1 1 320px;max-width:520px;padding:9px 12px;font-size:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
+.cmp-bar .cmp-q:focus{outline:2px solid var(--brand);outline-offset:1px}
+.cmp-count{font-size:13px;color:var(--mut)}
+.cmp-panel{margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.12);padding:10px}
+.cmp-panel[hidden]{display:none}
+.cmp-phead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px}
+.cmp-head{color:var(--mut);margin-right:auto}
+.cmp-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px;max-height:300px;overflow:auto}
+.cmp-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+.cmp-row:hover{background:color-mix(in srgb,var(--brand) 10%,transparent)}
+.cmp-row.on{background:color-mix(in srgb,var(--brand) 16%,transparent);font-weight:600}
+.cmp-row.dis{opacity:.45;cursor:not-allowed}
+.cmp-row input{width:16px;height:16px;accent-color:var(--brand);flex:none}
+.cmp-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp-meta{font-size:12px;color:var(--mut);white-space:nowrap}
+.cmp-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cmp-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 8px;border-radius:999px;border:1px solid var(--cc);font-size:13px;background:color-mix(in srgb,var(--cc) 10%,transparent)}
+.cmp-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--cc,#888);flex:none}
+.cmp-x{border:0;background:none;color:inherit;cursor:pointer;padding:0 4px;font-size:12px;opacity:.7}
+.cmp-x:hover{opacity:1}
+.cmp-hint{margin:6px 0}
+.cmp-h{margin:6px 0 8px;font-size:14px;font-weight:700}
+.cmp-t th,.cmp-t td{white-space:nowrap}
+.cmp-t thead th .cmp-dot{margin-right:6px;vertical-align:middle}
+.cmp-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-top:8px}
+.cmp-legend span{display:inline-flex;align-items:center;gap:6px}
+.cmp-chart{max-height:300px}

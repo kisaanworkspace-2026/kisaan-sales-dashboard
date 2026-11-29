@@ -132,3 +132,14 @@ Store types (global "Store type" filter, StoreTypes tab), stores not ordering fo
 - Store names open the profile. Numbers come from the same rules as the store profile (order total once per order id).
 - Phase 17 fix: the Refresh glow is now a bright green button with a pulsing ring, and the label is a green pill with a bouncing arrow.
 - Next: Phase 19 (final QA and release).
+
+## Phase 19 – final QA and release (ksd-v26)
+- Compare stores UI rebuilt: one search box (every typed word must match the name or phone; spaces are kept while typing), a checkbox list of matching stores, "Select all shown" (adds up to 7), chips for the picked stores with ✕, "Clear all". Typing no longer redraws the results, so focus stays in the box.
+- Compare layout: Numbers table full width, weekly revenue chart full width below it, then units by product.
+- QA on workbook 26238789 (latest upload, 28 Nov 13:07):
+  - Totals (Node harness = pandas): Local $9,894,150.39 / 52,247 orders; Regional + Interstate $1,663,345.99 / 658; all $11,557,496.38 / 52,905.
+  - Data check: conflict 299058 (Interstate wins); 4 sold B2B stores Unmapped; 4,450 B2C Website; interstate stores with no sales 832044 and 862222.
+  - Browser (demo copy of the same workbook): 12 pages, no console errors; Local status 52,247 orders, Interstate 658 orders.
+  - Speed (500k rows, tools/bench.js): first load 710 ms (was 758), reload 255 ms (was 301). Filter timings within earlier range (max 142 ms on Overview, was 115).
+- Open for Jagdeep: 111 orders have more than one non-zero total line. The totals above add them up, which matches the agreed figures. Confirm that this is correct.
+- Still needs the live site: Code.gs redeploy, sheet paste, store count before/after, new-data glow.
