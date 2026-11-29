@@ -239,3 +239,8 @@ th .info{text-transform:none;letter-spacing:0}.kl{display:flex;align-items:cente
 .cmp-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-top:8px}
 .cmp-legend span{display:inline-flex;align-items:center;gap:6px}
 .cmp-chart{max-height:300px}
+/* Phase 19b: what's new in the update popup */
+.nvnotes-h{font-weight:700;text-align:left;margin:0 0 4px;font-size:14px}
+.nvnotes{text-align:left;margin:0 0 16px;padding-left:18px;color:var(--ink);font-size:14px;line-height:1.5;max-height:38vh;overflow:auto}
+.nvnotes li{margin:2px 0}
+.cmp-cap{margin:0 0 6px;font-size:12px}

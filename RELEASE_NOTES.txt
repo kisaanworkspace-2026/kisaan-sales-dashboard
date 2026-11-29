@@ -1,0 +1,5 @@
+- Refresh now updates Local and Interstate data together.
+- New stores: a store is new in the month of its first B2B order (from May 2026 onward, because the sheet starts on 1 Apr 2026).
+- Compare stores: the weekly revenue chart shows the start date of each week, hover values, and a short explanation.
+- Compare stores: search with checkboxes, select several stores at once (max 7).
+- "What's new" list in the update popup.

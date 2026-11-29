@@ -105,14 +105,15 @@ Pages.stores = (() => {
         row('Best month', s => { const b = best(s).b; return b ? `${fmtM(b[0])} · ${money0(b[1])}` : '—'; }),
         row('Weakest month', s => { const w = best(s).w; return w && s.month.size > 1 ? `${fmtM(w[0])} · ${money0(w[1])}` : '—'; })))));
     // weekly revenue, one line per store, full width
-    const W = 960, H = 260, M = 44, nb = Math.max(...S.map(s => s.week.length)), ymax = Math.max(1, ...S.flatMap(s => Array.from(s.week)));
+    const partialWk = (to - from + 1) % 7 !== 0; const W = 960, H = 260, M = 44, nb = Math.max(...S.map(s => s.week.length)), ymax = Math.max(1, ...S.flatMap(s => Array.from(s.week)));
     const px = b => M + (nb > 1 ? b * (W - 2 * M) / (nb - 1) : 0), py = v => H - M - (v / ymax) * (H - 2 * M);
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', class: 'chart cmp-chart', role: 'img', 'aria-label': 'Weekly revenue by store' },
       [0, 0.5, 1].map(f => s('line', { x1: M, x2: W - M, y1: H - M - f * (H - 2 * M), y2: H - M - f * (H - 2 * M), class: 'grid' })),
       [0, 0.5, 1].map(f => s('text', { x: M - 8, y: H - M - f * (H - 2 * M) + 4, class: 'ax', 'text-anchor': 'end' }, moneyC(f * ymax))),
       cols.map(({ s: st, c }) => s('polyline', { points: Array.from(st.week).map((v, b) => px(b) + ',' + py(v)).join(' '), fill: 'none', stroke: c, 'stroke-width': 2.5, 'stroke-linejoin': 'round' })),
-      cols.map(({ s: st, c }) => s('g', null, Array.from(st.week).map((v, b) => s('circle', { cx: px(b), cy: py(v), r: 3, fill: c })))));
-    els.cmpChart.replaceChildren(h('h4', { class: 'cmp-h' }, 'Weekly revenue'), svg,
+      cols.map(({ s: st, c }) => s('g', null, Array.from(st.week).map((v, b) => s('circle', { cx: px(b), cy: py(v), r: 4, fill: c }, s('title', null, `${st.name} · week of ${dLong(from + b * 7)}: ${money0(v)}`))))),
+      [...Array(nb).keys()].filter(b => b % Math.ceil(nb / 8) === 0).map(b => s('text', { x: px(b), y: H - M + 18, class: 'ax', 'text-anchor': 'middle' }, dShort(from + b * 7) + (partialWk && b === nb - 1 ? '*' : ''))));
+    els.cmpChart.replaceChildren(h('h4', { class: 'cmp-h' }, 'Weekly revenue'), h('p', { class: 'mut cmp-cap' }, 'Each point is the revenue for the 7 days that start on the date below it. Hover a point to see its value.' + (partialWk ? ' * The last week is partial (only the days in the selected dates).' : '')), svg,
       h('div', { class: 'cmp-legend' }, cols.map(({ s: st, c }) => h('span', null, dot(c), st.name))));
     // units per product and store
     const prods = new Map(); S.forEach((st, j) => st.prod.forEach((u, p) => { if (!prods.has(p)) prods.set(p, new Float64Array(S.length)); prods.get(p)[j] += u; }));
@@ -122,6 +123,8 @@ Pages.stores = (() => {
   }
   function renderCompare() { renderPicker(); renderResults(); }
   const firstCust = g => { const D = Store.D, GR = groups(D); if (!firstCust._m || firstCust._D !== D) { firstCust._D = D; firstCust._m = new Map(); for (let c = 0; c < D.custName.length; c++) { const q = GR.g[c]; if (!firstCust._m.has(q)) firstCust._m.set(q, c); } } return firstCust._m.get(g); };
+  /** a store is NEW from the first full month after the sheet's first day (no earlier history exists) */
+  function newFromDay(D) { const d = dt(D.minDay); return Math.round(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 864e5); }
   function firstOrder(D) {
     if (D._bf) return D._bf;
     const G = groups(D), f = new Int32Array(G.n).fill(1e9);
@@ -139,7 +142,7 @@ Pages.stores = (() => {
       tname: Array.from(first, c => D.hasST ? D.cTypeName[c] : ''), st: Int16Array.from(first, c => D.hasST ? D.cST[c] : 0) };
     G.search = G.label.map((l, q) => (l + ' ' + phones[q].join(' ')).toLowerCase()); return G; })());
   function compute(from, to) {
-    const D = Store.D, is = b2b(D), bf = firstOrder(D), cut = D.maxDay - (NEW_DAYS - 1), sel = F.mask(from, to, 0), GR = groups(D), nc = GR.n, np = D.dict.prod.length, nd = to - from + 1, nst = D.stAll.length || 1, SL = slots(D), sl = SL.sl, ns = SL.n || 1;
+    const D = Store.D, is = b2b(D), bf = firstOrder(D), cut = newFromDay(D), sel = F.mask(from, to, 0), GR = groups(D), nc = GR.n, np = D.dict.prod.length, nd = to - from + 1, nst = D.stAll.length || 1, SL = slots(D), sl = SL.sl, ns = SL.n || 1;
     const A = { rev: new Float64Array(nc), ord: new Int32Array(nc), city: new Uint16Array(nc), cityOrd: new Int32Array(D.dict.city.length), stores: [], revNew: 0, revOld: 0, newCount: 0,
       sl, seen: new Uint8Array(ns * np), nProd: new Int32Array(nc), units: new Float64Array(ns * np), prodU: new Float64Array(np), pen: new Int32Array((nst + 1) * np), peers: new Int32Array(nst + 1), gpen: new Int32Array(np),
       revDay: new Float64Array(nd), ordDay: new Float64Array(nd), nd };
@@ -151,9 +154,9 @@ Pages.stores = (() => {
       if (!A.seen[sl[c] * np + p]) { A.seen[sl[c] * np + p] = 1; A.nProd[c]++; A.pen[t * np + p]++; A.gpen[p]++; }
       if (!seenO[k]) {
         seenO[k] = 1; const v = D.oTotal[k], di = D.day[i] - from;
-        if (A.ord[c] === 0) { A.stores.push(c); A.city[c] = D.oCity[k]; A.peers[t]++; if (bf[c] >= cut) A.newCount++; }
+        if (A.ord[c] === 0) { A.stores.push(c); A.city[c] = D.oCity[k]; A.peers[t]++; if (bf[c] >= Math.max(cut, from) && bf[c] <= to) A.newCount++; }
         A.ord[c]++; A.rev[c] += v; A.cityOrd[D.oCity[k]]++; A.revDay[di] += v; A.ordDay[di]++;
-        if (bf[c] >= cut) A.revNew += v; else A.revOld += v;
+        if (bf[c] >= Math.max(cut, from) && bf[c] <= to) A.revNew += v; else A.revOld += v;
       }
     }
     A.total = A.revNew + A.revOld; A.cut = cut; A.np = np;
@@ -205,12 +208,12 @@ Pages.stores = (() => {
     const rowsList = rowsAll.filter(x => statusF === 'all' ? true : statusF === 'period' ? x.po > 0 : statusF === 'new' ? bf[x.c] >= newCut && x.po > 0 : x.st === 'Not ordering').sort((a, b) => b.pr - a.pr || b.e.rev - a.e.rev);
     els.list.update(rowsList);
     [...els.statusSeg.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.v === statusF));
-    els.listSub.textContent = { period: 'Stores that placed at least one B2B order in the selected period', new: 'Stores whose first order is in the last ' + NEW_DAYS + ' days of data', lapsed: 'Stores with no order for ' + lapseGap + '+ days (any order type, whole history)', all: 'Every B2B store in the Sheet, including stores with no order in the period' }[statusF] + ' · ' + fmtInt(rowsList.length) + ' stores';
+    els.listSub.textContent = { period: 'Stores that placed at least one B2B order in the selected period', new: 'Stores whose first B2B order is in the selected dates (new from ' + dLong(newFromDay(Store.D)) + ')', lapsed: 'Stores with no order for ' + lapseGap + '+ days (any order type, whole history)', all: 'Every B2B store in the Sheet, including stores with no order in the period' }[statusF] + ' · ' + fmtInt(rowsList.length) + ' stores';
     els.kpis.replaceChildren(
       kp({ label: 'Total B2B stores', value: fmtInt(A.stores.length), hint: 'ordered in period' }, 'Click to list the stores that ordered in this period', () => goList('period')),
       kp({ label: 'Total revenue', value: money0(A.total), hint: 'new + existing stores' }, 'Click to list these stores sorted by revenue', () => goList('period')),
       kp({ label: 'Revenue – new stores only', value: money0(A.revNew), hint: A.total ? pct(A.revNew / A.total, 0) + ' of revenue' : '' }, 'Click to list the new stores', () => goList('new')),
-      kp({ label: 'New stores', value: fmtInt(A.newCount), hint: 'first order since ' + dLong(A.cut) }, 'Click to list the new stores', () => goList('new')),
+      kp({ label: 'New stores', value: fmtInt(A.newCount), hint: 'first B2B order in the selected dates' }, 'Click to list the new stores', () => goList('new')),
       kp({ label: `Not ordered ${lapseGap}+ days`, value: fmtInt(lapsed.length), hint: money0(lapsed.reduce((s, e) => s + e.rev, 0)) + ' all-time revenue' }, 'Click to list the stores that stopped ordering', () => goList('lapsed')));
     // store types
     if (D.hasST) {
@@ -237,7 +240,7 @@ Pages.stores = (() => {
     els.low.update(low);
     els.lowSub.textContent = `${fmtInt(low.length)} of ${fmtInt(A.stores.length)} stores in the period buy ${maxItems} or fewer different products`;
     [els.lapseSeg, els.itemSeg].forEach(sg => sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === (sg === els.lapseSeg ? lapseGap : maxItems))));
-    els.warm.textContent = `"New" = the store's first B2B order in the Google Sheet (data starts ${dLong(D.minDay)}) falls in the last ${NEW_DAYS} days of data, so stores that already ordered before the sheet starts can look new until it holds more history; the first 7 days are left out of the "opened" graph. "Not ordered" counts from the latest date in the data across the whole history. "Missing products" are products bought by at least 10% of similar stores (same store type) that this store has not ordered in the selected period.`;
+    els.warm.textContent = `"New" = the store's first B2B order falls in the selected dates and is after the first month of data (new from ${dLong(newFromDay(D))}). Stores that ordered before that are "existing", because the sheet has no earlier history; the first 7 days are left out of the "opened" graph. "Not ordered" counts from the latest date in the data across the whole history. "Missing products" are products bought by at least 10% of similar stores (same store type) that this store has not ordered in the selected period.`;
   }
   function mount(root) {
     const D = Store.D, bf = () => firstOrder(D), seg = (vals, cur, set, suf) => h('div', { class: 'seg' }, vals.map(v => h('button', { type: 'button', 'data-v': v, onclick: () => { set(v); update(); } }, v + suf)));

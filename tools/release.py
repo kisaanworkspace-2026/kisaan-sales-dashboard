@@ -6,5 +6,7 @@ new = sys.argv[1] if len(sys.argv) > 1 else 'ksd-v%d' % (cur + 1)
 sw = re.sub(r"VERSION = 'ksd-v\d+'", "VERSION = '%s'" % new, sw); open('sw.js', 'w').write(sw)
 app = open('js/app.js').read(); app = re.sub(r"APP_VERSION = 'ksd-v\d+'", "APP_VERSION = '%s'" % new, app); open('js/app.js', 'w').write(app)
 shell = re.search(r"SHELL = \[(.*?)\];", sw, re.S).group(1); files = re.findall(r"'([^']+)'", shell)
-json.dump({'v': new, 'files': [f for f in files if f != './']}, open('version.json', 'w'), indent=1)
-print('released', new)
+import os
+notes = [l.strip()[2:].strip() for l in open('RELEASE_NOTES.txt', encoding='utf-8') if l.strip().startswith('- ')] if os.path.exists('RELEASE_NOTES.txt') else []
+json.dump({'v': new, 'files': [f for f in files if f != './'], 'notes': notes}, open('version.json', 'w'), indent=1)
+print('released', new, '(%d what\'s-new bullets)' % len(notes))

@@ -143,3 +143,9 @@ Store types (global "Store type" filter, StoreTypes tab), stores not ordering fo
   - Speed (500k rows, tools/bench.js): first load 710 ms (was 758), reload 255 ms (was 301). Filter timings within earlier range (max 142 ms on Overview, was 115).
 - Open for Jagdeep: 111 orders have more than one non-zero total line. The totals above add them up, which matches the agreed figures. Confirm that this is correct.
 - Still needs the live site: Code.gs redeploy, sheet paste, store count before/after, new-data glow.
+
+## ksd-v27 – fixes and what's-new
+- Refresh (Refresh button) reloads Local and Interstate data together.
+- New stores: a store is new in the month of its first B2B order, counted only from the first full month of data (May 2026 onward, because the sheet starts 1 Apr 2026). Stores ordering in April are "existing". Pre-April history would let April new stores be counted.
+- Compare stores weekly chart: week-start dates on the x-axis, a caption, hover values, and a note when the last week is partial.
+- Update popup shows a "What's new" list, taken from RELEASE_NOTES.txt by tools/release.py (writes "notes" into version.json).

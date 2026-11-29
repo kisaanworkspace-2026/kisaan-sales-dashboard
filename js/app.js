@@ -21,7 +21,7 @@ const NAV = [
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v26';
+const APP_VERSION = 'ksd-v27';
 /* Shared idle nudge: glows the Refresh button, shows a label and a "●" tab-title badge.
    Keys: 'data' (sheet changed) and 'version' (new app version). Cleared with off(). */
 const Nudge = (() => {
@@ -47,7 +47,7 @@ const Updater = (() => {
     const btn = h('button', { type: 'button', class: 'nvbtn nudge', onclick: () => { btn.disabled = true; btn.textContent = 'Refreshing…'; hardRefresh(j.files); } }, 'Refresh now');
     document.body.append(h('div', { class: 'nvback', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'New version available' },
       h('div', { class: 'nvbox' }, h('div', { class: 'nvic' }, '🔄'), h('h3', null, 'New version available'),
-        h('p', null, 'The dashboard has been updated. Please refresh to use the latest version. Your data and PIN are kept.'), btn)));
+        h('p', null, 'The dashboard has been updated. Please refresh to use the latest version. Your data and PIN are kept.'), h('div', { class: 'nvnotes-h' }, 'What\'s new'), h('ul', { class: 'nvnotes' }, (j.notes && j.notes.length ? j.notes : ['Improvements and fixes.']).map(n => h('li', null, n))), btn)));
     setTimeout(() => btn.focus(), 50);
   }
   let pending = null;
@@ -91,7 +91,7 @@ const App = (() => {
     try {
       if (!CFG.API_URL) { show('ok', 'Demo data – nothing to refresh from a Google Sheet', false); hideT = setTimeout(() => box.hidden = true, 5000); }
       else {
-        if (Store.name === 'main') await Store.refresh(true); else await Store.pullSet(Store.name, true);
+        await Store.refresh(true); await Store.pullSet('interstate', true);   // refresh both datasets together
         clearInterval(creep); set('Done', 100); await new Promise(r => setTimeout(r, 250));
         show('ok', `✓ Updated · ${fmtInt(Store.D.n)} rows · ${((performance.now() - t0) / 1000).toFixed(1)} s`, false); hideT = setTimeout(() => box.hidden = true, 6000);
       }
