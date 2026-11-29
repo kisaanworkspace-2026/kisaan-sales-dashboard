@@ -124,3 +124,11 @@ Store types (global "Store type" filter, StoreTypes tab), stores not ordering fo
 - New version: when the tab is hidden at detection, the glow shows and the popup opens when the tab is shown again. The popup's "Refresh now" button glows too.
 - Test: new-version path checked headless (popup, glow, label, title badge). New-data path needs the live Apps Script (demo has no a=ver), so check it live.
 - Next: Phase 18 (store comparison).
+
+## Phase 18 – store comparison (ksd-v25)
+- B2B Stores → "Compare stores" card: type a store name, click to add (2 to 7 stores), ✕ to remove. Updates with the dates and filters.
+- Side by side: revenue, share, orders, avg order, units, first and last order in range, last 30 days vs previous 30 (▲/▼ or "new"), best and weakest month.
+- Weekly revenue chart with one line per store, and units per product for each store (top 40 products).
+- Store names open the profile. Numbers come from the same rules as the store profile (order total once per order id).
+- Phase 17 fix: the Refresh glow is now a bright green button with a pulsing ring, and the label is a green pill with a bouncing arrow.
+- Next: Phase 19 (final QA and release).

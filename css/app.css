@@ -194,3 +194,17 @@ th .info{text-transform:none;letter-spacing:0}.kl{display:flex;align-items:cente
 @keyframes nudgeup{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .nvbtn.nudge{animation:nudgeglow 1.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){#refresh.nudge,.nudge-label::before,.nvbtn.nudge{animation:none}}
+/* Phase 18: compare stores */
+.cmp-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.cmp-q{flex:1 1 260px;max-width:380px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}
+.cmp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cmp-cands{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.cmp-cands .chip{cursor:pointer}
+.cmp-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.cmp-h{margin:4px 0 8px;font-size:13px;color:var(--mut);font-weight:600}
+@media (max-width:900px){.cmp-grid{grid-template-columns:1fr}}
+/* Phase 17 fix: stronger, easier-to-see Refresh glow */
+#refresh.nudge{background:#16a34a;color:#fff;border-color:#16a34a;outline:2px solid #86efac;outline-offset:2px;animation:nudgeglow 1.2s ease-in-out infinite}
+@keyframes nudgeglow{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.9)}50%{box-shadow:0 0 0 12px rgba(34,197,94,0)}}
+.nudge-label:not(:empty){display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(34,197,94,.22);color:#4ade80;font-size:13px;font-weight:700}
+.nudge-label:not(:empty)::before{content:'\2191';font-size:15px;font-weight:800;animation:nudgeup .9s ease-in-out infinite}

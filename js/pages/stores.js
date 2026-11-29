@@ -6,6 +6,77 @@ Pages.stores = (() => {
   let els = {}, last = null, statusF = store.get('storestatus', 'period'), lapseGap = store.get('lapse', 45), maxItems = store.get('maxitems', 4);
   const b2b = D => D._b2b || (D._b2b = D.dict.type.map(t => t.toLowerCase() === 'b2b'));
   const typeName = (D, c) => D.hasST ? groups(D).tname[c] : '';
+  /* ---- Compare stores (Phase 18): 2 to 7 stores side by side, same numbers as the store profile ---- */
+  let cmpSel = [], cmpQ = '';
+  const CMP_MAX = 7, CMP_COLORS = ['#1f8a5b', '#2563eb', '#d97706', '#9333ea', '#dc2626', '#0891b2', '#64748b'];
+  function cmpData(from, to, gids) {
+    const D = Store.D, GR = groups(D), is = b2b(D), sel = F.mask(from, to, 0), idx = new Map(gids.map((g, j) => [g, j])), nd = to - from + 1, seenO = new Uint8Array(D.nOrders);
+    const S = gids.map(g => ({ g, name: GR.label[g], rev: 0, ord: 0, units: 0, first: Infinity, last: -Infinity, month: new Map(), week: new Float64Array(Math.ceil(nd / 7)), prod: new Map(), r30: 0, p30: 0 }));
+    const cut30 = to - 29, cut60 = to - 59;
+    for (let i = 0; i < D.n; i++) {
+      if (!sel[i] || !is[D.type[i]]) continue;
+      const j = idx.get(GR.g[D.cust[i]]); if (j == null) continue;
+      const s = S[j], day = D.day[i], p = D.prod[i], q = D.qty[i];
+      s.units += q; s.first = Math.min(s.first, day); s.last = Math.max(s.last, day);
+      s.prod.set(p, (s.prod.get(p) || 0) + q);
+      const k = D.oi[i];
+      if (!seenO[k]) {
+        seenO[k] = 1; const v = D.oTotal[k], d = dt(day);
+        s.rev += v; s.ord++; s.week[Math.min(s.week.length - 1, Math.floor((day - from) / 7))] += v;
+        const mk = d.getUTCFullYear() * 12 + d.getUTCMonth(); s.month.set(mk, (s.month.get(mk) || 0) + v);
+        if (day >= cut30) s.r30 += v; else if (day >= cut60) s.p30 += v;
+      }
+    }
+    return S;
+  }
+  function cmpCandidates(q) {
+    const D = Store.D, GR = groups(D), is = b2b(D), out = [];
+    for (let g = 0; g < GR.n && out.length < 12; g++) {
+      if (!GR.b2b[g] || cmpSel.includes(g)) continue;
+      if (q && !GR.search[g].includes(q)) continue;
+      out.push(g);
+    }
+    return out;
+  }
+  function renderCompare() {
+    const D = Store.D, GR = groups(D), { from, to } = F.range();
+    const chips = h('div', { class: 'cmp-chips' }, cmpSel.map((g, j) => h('span', { class: 'chip', style: { borderColor: CMP_COLORS[j] } }, h('i', { style: { background: CMP_COLORS[j], display: 'inline-block', width: '9px', height: '9px', borderRadius: '50%', marginRight: '5px' } }), GR.label[g], h('button', { type: 'button', 'aria-label': 'Remove', onclick: () => { cmpSel.splice(j, 1); renderCompare(); } }, '✕'))),
+      cmpSel.length ? null : h('span', { class: 'mut' }, 'No stores picked yet'));
+    if (!els.cmpIn) els.cmpIn = h('input', { type: 'search', class: 'cmp-q', placeholder: 'Type a store name… (2 to 7 stores)', 'aria-label': 'Find a store to compare', oninput: e => { cmpQ = e.target.value.trim().toLowerCase(); renderCompare(); } });
+    const search = els.cmpIn; if (search.value !== cmpQ) search.value = cmpQ;   // keep the same input element so typing keeps focus
+    const cands = cmpSel.length >= CMP_MAX ? [] : cmpCandidates(cmpQ);
+    const list = cmpSel.length >= CMP_MAX ? h('p', { class: 'mut' }, 'Seven stores is the maximum. Remove one to add another.') : h('div', { class: 'cmp-cands' }, cands.map(g => h('button', { type: 'button', class: 'chip', onclick: () => { cmpSel.push(g); cmpQ = ''; renderCompare(); } }, GR.label[g], ' +')), cands.length ? null : h('span', { class: 'mut' }, cmpQ ? 'No store matches' : 'Start typing to find a store'));
+    els.cmpPick.replaceChildren(h('div', { class: 'cmp-pick' }, search, chips), list);
+    if (cmpSel.length < 2) { els.cmp.replaceChildren(h('p', { class: 'mut' }, cmpSel.length ? 'Pick at least one more store to compare.' : 'Pick 2 to 7 stores above to see them side by side.')); return; }
+    const S = cmpData(from, to, cmpSel), tot = S.reduce((a, s) => a + s.rev, 0), cols = S.map((s, j) => ({ s, c: CMP_COLORS[j] }));
+    const fmtM = m => { const d = new Date(Math.floor(m / 12), m % 12, 1); return d.toLocaleString('en-AU', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
+    const best = s => { let b = null, w = null; for (const [m, v] of s.month) { if (!b || v > b[1]) b = [m, v]; if (!w || v < w[1]) w = [m, v]; } return { b, w }; };
+    const row = (label, f) => h('tr', null, h('th', { scope: 'row', class: 'strong' }, label), cols.map(({ s }) => h('td', { class: 'r' }, f(s))));
+    const arrow = s => { if (!s.p30) return s.r30 ? h('span', { class: 'delta good' }, '▲ new') : '—'; const d = (s.r30 - s.p30) / s.p30; return h('span', { class: 'delta ' + (d >= 0 ? 'good' : 'bad') }, (d >= 0 ? '▲ ' : '▼ ') + pct(Math.abs(d))); };
+    const metrics = h('div', { class: 'scrollx' }, h('table', { class: 'lines' }, h('thead', null, h('tr', null, h('th', null, 'Store'), cols.map(({ s, c }) => h('th', { class: 'r' }, h('i', { style: { background: c, display: 'inline-block', width: '9px', height: '9px', borderRadius: '50%', marginRight: '6px' } }), UI.storeLink(firstCust(s.g), s.name, true))))),
+      h('tbody', null,
+        row('Revenue', s => h('b', null, money0(s.rev))), row('Share of selected stores', s => pct(tot ? s.rev / tot : 0)), row('Orders', s => fmtInt(s.ord)),
+        row('Avg order', s => s.ord ? money0(s.rev / s.ord) : '—'), row('Units', s => fmtInt(s.units)),
+        row('First order (in range)', s => s.ord ? dLong(s.first) : '—'), row('Last order (in range)', s => s.ord ? dLong(s.last) : '—'),
+        row('Last 30 days vs previous 30', arrow),
+        row('Best month', s => { const b = best(s).b; return b ? `${fmtM(b[0])} · ${money0(b[1])}` : '—'; }),
+        row('Weakest month', s => { const w = best(s).w; return w && S.length && s.month.size > 1 ? `${fmtM(w[0])} · ${money0(w[1])}` : '—'; }))));
+    // trend: revenue per week, one line per store
+    const W = 640, H = 220, M = 34, nb = Math.max(...S.map(s => s.week.length)), ymax = Math.max(1, ...S.flatMap(s => Array.from(s.week)));
+    const pt = (v, b) => `${M + (nb > 1 ? b * (W - 2 * M) / (nb - 1) : 0)},${H - M - (v / ymax) * (H - 2 * M)}`;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', class: 'chart', role: 'img', 'aria-label': 'Weekly revenue by store' },
+      [0, 0.5, 1].map(f => s('line', { x1: M, x2: W - M, y1: H - M - f * (H - 2 * M), y2: H - M - f * (H - 2 * M), class: 'grid' })),
+      [0, 0.5, 1].map(f => s('text', { x: M - 6, y: H - M - f * (H - 2 * M) + 4, class: 'ax', 'text-anchor': 'end' }, moneyC(f * ymax))),
+      cols.map(({ s: st, c }) => s('polyline', { points: Array.from(st.week).map((v, b) => pt(v, b)).join(' '), fill: 'none', stroke: c, 'stroke-width': 2.5, 'stroke-linejoin': 'round' })));
+    const legend = h('div', { class: 'legend row' }, cols.map(({ s: st, c }) => h('span', { class: 'lg' }, h('i', { style: { background: c } }), st.name)));
+    // products: units per product and store
+    const prods = new Map(); S.forEach((st, j) => st.prod.forEach((u, p) => { if (!prods.has(p)) prods.set(p, new Float64Array(S.length)); prods.get(p)[j] += u; }));
+    const plist = [...prods.entries()].sort((a, b) => b[1].reduce((x, y) => x + y, 0) - a[1].reduce((x, y) => x + y, 0)).slice(0, 40);
+    const prodTbl = plist.length ? h('div', { class: 'scrollx' }, h('table', { class: 'lines heat' }, h('thead', null, h('tr', null, h('th', null, 'Product'), cols.map(({ s: st, c }) => h('th', { class: 'r' }, h('i', { style: { background: c, display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', marginRight: '5px' } }), st.name)))),
+      h('tbody', null, plist.map(([p, u]) => h('tr', null, h('td', { class: 'strong' }, D.dict.prod[p]), Array.from(u, v => h('td', { class: 'r' }, v ? fmtInt(v) : '·'))))))) : h('p', { class: 'mut' }, 'No products in the selected dates.');
+    els.cmp.replaceChildren(h('div', { class: 'cmp-grid' }, h('div', null, h('h4', { class: 'cmp-h' }, 'Numbers'), metrics), h('div', null, h('h4', { class: 'cmp-h' }, 'Weekly revenue'), svg, legend)), h('h4', { class: 'cmp-h' }, 'Units by product'), prodTbl);
+  }
+  const firstCust = g => { const D = Store.D, GR = groups(D); if (!firstCust._m || firstCust._D !== D) { firstCust._D = D; firstCust._m = new Map(); for (let c = 0; c < D.custName.length; c++) { const q = GR.g[c]; if (!firstCust._m.has(q)) firstCust._m.set(q, c); } } return firstCust._m.get(g); };
   function firstOrder(D) {
     if (D._bf) return D._bf;
     const G = groups(D), f = new Int32Array(G.n).fill(1e9);
@@ -74,7 +145,7 @@ Pages.stores = (() => {
     UI.drawer(UI.storeLink(e.c), 'Phone ' + groups(D).phone[e.c], h('div', { class: 'kvs' }, kv('Store type', typeName(D, e.c) || '—'), kv('City', D.dict.city[e.city] || '—'), kv('Last order', dLong(e.last)), kv('Days since last order', D.maxDay - e.last), kv('Typical gap between orders', gapAvg == null ? '—' : gapAvg + ' days'), kv('Orders (all time)', fmtInt(e.n)), kv('Revenue (all time)', money0(e.rev))));
   }
   function update() {
-    try { update2(); } catch (e) { console.error(e); els.kpis.replaceChildren(h('div', { class: 'warn' }, 'B2B Stores could not be built: ' + (e && e.message || e))); }
+    try { update2(); renderCompare(); } catch (e) { console.error(e); els.kpis.replaceChildren(h('div', { class: 'warn' }, 'B2B Stores could not be built: ' + (e && e.message || e))); }
   }
   function update2() {
     const D = Store.D, { from, to } = F.range(), A = last = compute(from, to), bf = firstOrder(D), nd = to - from + 1, np = A.np;
@@ -125,7 +196,7 @@ Pages.stores = (() => {
   }
   function mount(root) {
     const D = Store.D, bf = () => firstOrder(D), seg = (vals, cur, set, suf) => h('div', { class: 'seg' }, vals.map(v => h('button', { type: 'button', 'data-v': v, onclick: () => { set(v); update(); } }, v + suf)));
-    els.sub = h('span'); els.kpis = h('div', { class: 'kpis k5' }); els.types = h('div'); els.trend = h('div'); els.mix = h('div'); els.opened = h('div'); els.city = h('div'); els.prod = h('div'); els.warm = h('div', { class: 'note' }); els.lowSub = h('span');
+    els.sub = h('span'); els.kpis = h('div', { class: 'kpis k5' }); els.cmpPick = h('div'); els.cmp = h('div'); els.types = h('div'); els.trend = h('div'); els.mix = h('div'); els.opened = h('div'); els.city = h('div'); els.prod = h('div'); els.warm = h('div', { class: 'note' }); els.lowSub = h('span');
     els.lapseSeg = seg([30, 45, 60, 90], lapseGap, v => { lapseGap = v; store.set('lapse', v); }, 'd'); els.itemSeg = seg([3, 4, 5, 6], maxItems, v => { maxItems = v; store.set('maxitems', v); }, '');
     const T = c => typeName(D, c), sr = { placeholder: 'Search store…', text: c => groups(D).search[c] };
     els.listSub = h('span'); els.statusSeg = h('div', { class: 'seg' }, [['period', 'Ordered in period'], ['new', 'New'], ['lapsed', 'Not ordering'], ['all', 'All stores']].map(([v, t]) => h('button', { type: 'button', 'data-v': v, onclick: () => { statusF = v; store.set('storestatus', v); update(); } }, t)));
@@ -155,6 +226,7 @@ Pages.stores = (() => {
       { label: 'Could also sell (share of similar stores)', get: miss, csv: miss, cls: () => 'wrap' }] });
     els.listCard = UI.card('All B2B stores', els.list, { span: 12, sub: els.listSub, tools: els.statusSeg });
     root.replaceChildren(h('div', { class: 'pagehead' }, h('h2', null, 'B2B Stores'), els.sub), els.kpis, h('div', { class: 'grid' }, els.listCard,
+      UI.card('Compare stores', h('div', null, els.cmpPick, els.cmp), { span: 12, sub: 'Pick 2 to 7 B2B stores to see them side by side for the selected dates' }),
       UI.card('Store types', els.types, { span: 4, sub: 'B2B revenue · click a type to see its performance everywhere' }),
       UI.card('Revenue over time', els.trend, { span: 8, sub: 'Follows the selected store type, dates and filters' }),
       UI.card('New stores opened', els.opened, { span: 7, sub: 'Stores by date of their first B2B order' }),
