@@ -175,3 +175,12 @@ th .info{text-transform:none;letter-spacing:0}.kl{display:flex;align-items:cente
 .nvbtn{background:var(--brand);color:#fff;border:0;border-radius:9px;padding:10px 22px;font-size:15px;font-weight:600;cursor:pointer}.nvbtn:disabled{opacity:.6;cursor:default}
 
 .soldout{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:600;background:#fde8e8;color:#b42318;vertical-align:middle}
+
+/* Phase 16 */
+.scrollx table.heat th:first-child,.scrollx table.heat td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:2px 0 0 var(--line)}
+.scrollx table.heat thead th:first-child{z-index:2}
+.nav.on{box-shadow:none;outline:none}
+#nav{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.tcard .tc-g > *{white-space:nowrap}
+.grid > .card{min-width:0}
+.scrollx{overflow-x:auto;max-width:100%}

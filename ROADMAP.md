@@ -109,3 +109,11 @@ Store types (global "Store type" filter, StoreTypes tab), stores not ordering fo
   - Store counts before/after: to be read from the live sheet (not measured offline).
 - Smoke test (headless, demo data): no console errors on Overview, Interstate Overview/Stores/Products, B2B Stores.
 - Next: Phase 16 (look and layout).
+
+## Phase 16 – look and layout (ksd-v23)
+- Sidebar: two headings only, Local Sales and Interstate Sales (collapsible); all pages are submenu items. Active-item outline removed, thin scrollbar.
+- B2B vs B2C: clicking an order-type card opens the list of all customers of that type in the selected dates (search, CSV, Soldout badge and 30-day arrow via storeLink, last order). Click again or Close to hide. Cards no longer filter the whole dashboard.
+- Percent under 0.1% shows "<0.1%".
+- Products: product × store type matrix scrolls inside its card with a sticky product column; cards no longer overlap.
+- Not done: comb-like sparkline check on the last partial day (needs a look at live data).
+- Next: Phase 17 (idle nudges).

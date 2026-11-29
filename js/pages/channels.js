@@ -1,6 +1,7 @@
 /* Page: B2B vs B2C (all order types side by side). Revenue per order; units/customers per line. */
 Pages.channels = (() => {
-  let els = {}, last = null;
+  let els = {}, last = null, pick = null;
+  const pctS = v => v > 0 && v < 0.001 ? '<0.1%' : pct(v);
   function compute(from, to) {
     const D = Store.D, nt = D.dict.type.length, nc = D.custName.length, nd = to - from + 1, sel = F.mask(from, to, 0);
     const A = { rev: new Float64Array(nt), ord: new Int32Array(nt), units: new Float64Array(nt), cust: new Int32Array(nt), seen: new Uint8Array(nt * nc), day: new Float64Array(nt * nd), dow: new Float64Array(nt * 7), dayOrd: new Float64Array(nd), nd, tot: 0 };
@@ -49,8 +50,8 @@ Pages.channels = (() => {
     const D = Store.D, { from, to } = F.range(), A = last = compute(from, to), nt = D.dict.type.length, nd = A.nd, ids = [];
     for (let t = 0; t < nt; t++) if (A.ord[t] > 0) ids.push(t); ids.sort((a, b) => A.rev[b] - A.rev[a]);
     els.sub.textContent = `${dLong(from)} – ${dLong(to)}` + (F.isActive() ? ' · filtered' : '');
-    els.cards.replaceChildren(...ids.map(t => h('div', { class: 'tcard click' + (F.st.types.has(D.dict.type[t]) ? ' on' : ''), title: 'Click to filter the whole dashboard to ' + D.dict.type[t].toUpperCase() + ' (click again to remove)', onclick: () => F.toggle('types', D.dict.type[t]), style: { '--pc': D.typeColor[t] } },
-      h('div', { class: 'tc-h' }, UI.pill(D.dict.type[t], t), h('span', null, pct(A.rev[t] / (A.tot || 1)) + ' of revenue')),
+    els.cards.replaceChildren(...ids.map(t => h('div', { class: 'tcard click' + (pick === t ? ' on' : ''), title: 'Click to see all ' + D.dict.type[t].toUpperCase() + ' customers', onclick: () => { pick = pick === t ? null : t; update(); }, style: { '--pc': D.typeColor[t] } },
+      h('div', { class: 'tc-h' }, UI.pill(D.dict.type[t], t), h('span', null, pctS(A.rev[t] / (A.tot || 1)) + ' of revenue')),
       h('div', { class: 'kv' }, money0(A.rev[t])),
       h('div', { class: 'tc-g' }, [['Orders', fmtInt(A.ord[t])], ['Customers', fmtInt(A.cust[t])], ['Avg order', money0(A.rev[t] / A.ord[t])], ['Units / order', (A.units[t] / A.ord[t]).toFixed(1)], ['Revenue / day', money0(A.rev[t] / nd)], ['Orders / day', (A.ord[t] / nd).toFixed(1)]].map(([l, v]) => h('div', null, h('span', null, l), h('b', null, v)))),
       Charts.spark(A.day.subarray(t * nd, (t + 1) * nd), D.typeColor[t]))));
@@ -61,10 +62,31 @@ Pages.channels = (() => {
     els.dow.replaceChildren(...DOW.map((l, d) => { const tot = ids.reduce((s2, t) => s2 + A.dow[t * 7 + d], 0); const c = h('div', { class: 'col' }, h('div', { class: 'cv' }, moneyC(tot)), h('div', { class: 'cb stackcol', style: { height: Math.max(2, tot / mxd * 100) + '%' } }, ids.map(t => h('div', { style: { height: tot ? A.dow[t * 7 + d] / tot * 100 + '%' : 0, background: D.typeColor[t] } }))), h('div', { class: 'cl' }, l));
       c.addEventListener('mousemove', ev => Tip.show(`<b>${l}</b>` + ids.map(t => `<div class="tr"><i style="background:${D.typeColor[t]}"></i>${D.dict.type[t].toUpperCase()}<span>${money0(A.dow[t * 7 + d])}</span></div>`).join(''), ev)); c.addEventListener('mouseleave', Tip.hide); return c; }));
     calendar(els.cal, from, to, A);
+    renderList(from, to);
+  }
+  /** all customers that bought this order type in the range (pick = order type index) */
+  function renderList(from, to) {
+    const D = Store.D;
+    if (pick == null || !D.dict.type[pick]) { els.list.replaceChildren(); return; }
+    const sel = F.mask(from, to, 0), nc = D.custName.length, ord = new Map(), seenO = new Uint8Array(D.nOrders), rows = new Map();
+    for (let i = 0; i < D.n; i++) {
+      if (!sel[i] || D.type[i] !== pick) continue;
+      const c = D.cust[i]; let r = rows.get(c); if (!r) { r = { c, ord: 0, rev: 0, last: -1, city: D.dict.city[D.city[i]] || '' }; rows.set(c, r); }
+      const k = D.oi[i]; if (!seenO[k]) { seenO[k] = 1; r.ord++; r.rev += D.oTotal[k]; }
+      if (D.day[i] > r.last) r.last = D.day[i];
+    }
+    const list = [...rows.values()].sort((a, b) => b.rev - a.rev), tn = D.dict.type[pick].toUpperCase();
+    els.list.replaceChildren(UI.card(`All ${tn} customers`, UI.table({ pageSize: 25, rows: list, csvName: tn.toLowerCase() + '-customers.csv', search: { placeholder: 'Search customer or phone…', text: r => D.custSearch[r.c] }, cols: [
+      { label: 'Customer', get: r => UI.storeLink(r.c), val: r => D.custLabel[r.c], csv: r => D.custLabel[r.c], cls: () => 'strong' },
+      { label: 'City', get: r => r.city || '—', val: r => r.city, csv: r => r.city },
+      { label: 'Orders', align: 'r', get: r => fmtInt(r.ord), val: r => r.ord, csv: r => r.ord },
+      { label: 'Revenue', align: 'r', get: r => money0(r.rev), val: r => r.rev, csv: r => r.rev.toFixed(2) },
+      { label: 'Avg order', align: 'r', get: r => money0(r.rev / r.ord), val: r => r.rev / r.ord, csv: r => (r.rev / r.ord).toFixed(2) },
+      { label: 'Last order', get: r => dLong(r.last), val: r => r.last, csv: r => dLong(r.last) }] }), { span: 12, sub: 'Customers in the selected dates · click a card again to hide', tools: h('button', { class: 'btn', type: 'button', onclick: () => { pick = null; update(); } }, 'Close') }));
   }
   function mount(root) {
-    els.sub = h('span'); els.cards = h('div', { class: 'tcards' }); els.time = h('div'); els.legend = h('div', { class: 'legend row' }); els.dow = h('div', { class: 'cols' }); els.cal = h('div', { class: 'twrap' });
-    root.replaceChildren(h('div', { class: 'pagehead' }, h('h2', null, 'B2B vs B2C'), els.sub), els.cards, h('div', { class: 'grid' },
+    els.sub = h('span'); els.cards = h('div', { class: 'tcards' }); els.list = h('div'); els.time = h('div'); els.legend = h('div', { class: 'legend row' }); els.dow = h('div', { class: 'cols' }); els.cal = h('div', { class: 'twrap' });
+    root.replaceChildren(h('div', { class: 'pagehead' }, h('h2', null, 'B2B vs B2C'), els.sub), els.cards, els.list, h('div', { class: 'grid' },
       UI.card('Revenue over time by order type', h('div', null, els.time, els.legend), { span: 8 }),
       UI.card('Revenue by weekday', els.dow, { span: 4, sub: 'Stacked by order type' }),
       UI.card('Delivery calendar', els.cal, { span: 12, sub: 'Orders per day (darker = more orders) · click a day to filter the dashboard to it' })));
