@@ -184,3 +184,13 @@ th .info{text-transform:none;letter-spacing:0}.kl{display:flex;align-items:cente
 .tcard .tc-g > *{white-space:nowrap}
 .grid > .card{min-width:0}
 .scrollx{overflow-x:auto;max-width:100%}
+
+/* Phase 17: idle nudges (new data / new version) */
+#refresh.nudge{color:#fff;background:var(--brand);border-radius:10px;animation:nudgeglow 1.4s ease-in-out infinite}
+@keyframes nudgeglow{0%,100%{box-shadow:0 0 0 0 rgba(34,140,90,.6)}50%{box-shadow:0 0 0 8px rgba(34,140,90,0)}}
+.nudge-label{display:none;font-size:12px;font-weight:600;color:var(--brand);margin-left:6px;white-space:nowrap}
+.nudge-label:not(:empty){display:inline-flex;align-items:center;gap:4px}
+.nudge-label:not(:empty)::before{content:'\2191';animation:nudgeup 1s ease-in-out infinite}
+@keyframes nudgeup{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.nvbtn.nudge{animation:nudgeglow 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#refresh.nudge,.nudge-label::before,.nvbtn.nudge{animation:none}}

@@ -117,3 +117,10 @@ Store types (global "Store type" filter, StoreTypes tab), stores not ordering fo
 - Products: product × store type matrix scrolls inside its card with a sticky product column; cards no longer overlap.
 - Not done: comb-like sparkline check on the last partial day (needs a look at live data).
 - Next: Phase 17 (idle nudges).
+
+## Phase 17 – idle nudges (ksd-v24)
+- Shared Nudge helper (app.js): glows the Refresh button, shows a label next to it and a "● " tab-title badge. Keys: 'data' and 'version'.
+- New data: every 5 minutes (not when the tab is hidden) and when the tab is shown again, Store.newer() checks a=ver (cheap). If the sheet changed, the Refresh button glows with "New data is available". Refreshing clears it.
+- New version: when the tab is hidden at detection, the glow shows and the popup opens when the tab is shown again. The popup's "Refresh now" button glows too.
+- Test: new-version path checked headless (popup, glow, label, title badge). New-data path needs the live Apps Script (demo has no a=ver), so check it live.
+- Next: Phase 18 (store comparison).

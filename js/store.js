@@ -66,6 +66,8 @@ const Store = (() => {
   const S = {
     D: null, name: 'main', sets: {}, mode: CFG.API_URL ? 'live' : 'demo', loadedAt: 0, source: '',
     onData(fn) { listeners.push(fn); },
+    /** cheap check (a=ver): true when the sheet has changed since the loaded data. Never throws. */
+    async newer() { try { if (!S.D) return false; const { v } = await api('a=ver'); return v !== S.D.ver; } catch (e) { return false; } },
     emit(first) { listeners.forEach(f => f(S.D, first)); },
 
     async init(setStatus) { const D = await S._init(setStatus); S.sets.main = D; return D; },

@@ -21,7 +21,19 @@ const NAV = [
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v23';
+const APP_VERSION = 'ksd-v24';
+/* Shared idle nudge: glows the Refresh button, shows a label and a "●" tab-title badge.
+   Keys: 'data' (sheet changed) and 'version' (new app version). Cleared with off(). */
+const Nudge = (() => {
+  const base = document.title, want = {};
+  function paint() {
+    const b = document.getElementById('refresh'), l = document.getElementById('nudge'), keys = Object.keys(want);
+    if (b) b.classList.toggle('nudge', keys.length > 0);
+    if (l) l.textContent = want.version ? 'New version available' : want.data ? 'New data is available' : '';
+    document.title = (keys.length ? '● ' : '') + base;
+  }
+  return { on(k) { want[k] = true; paint(); }, off(k) { delete want[k]; paint(); }, has(k) { return !!want[k]; } };
+})();
 const Updater = (() => {
   let shown = false;
   async function hardRefresh(files) {
@@ -31,18 +43,22 @@ const Updater = (() => {
     location.reload();
   }
   function popup(j) {
-    if (shown) return; shown = true;
-    const btn = h('button', { type: 'button', class: 'nvbtn', onclick: () => { btn.disabled = true; btn.textContent = 'Refreshing…'; hardRefresh(j.files); } }, 'Refresh now');
+    if (shown) return; shown = true; Nudge.on('version');
+    const btn = h('button', { type: 'button', class: 'nvbtn nudge', onclick: () => { btn.disabled = true; btn.textContent = 'Refreshing…'; hardRefresh(j.files); } }, 'Refresh now');
     document.body.append(h('div', { class: 'nvback', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'New version available' },
       h('div', { class: 'nvbox' }, h('div', { class: 'nvic' }, '🔄'), h('h3', null, 'New version available'),
         h('p', null, 'The dashboard has been updated. Please refresh to use the latest version. Your data and PIN are kept.'), btn)));
     setTimeout(() => btn.focus(), 50);
   }
+  let pending = null;
   async function check() {
     if (shown || !location.protocol.startsWith('http')) return;
-    try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(); if (j && j.v && j.v !== APP_VERSION) popup(j); } catch (e) { }
+    try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(); if (j && j.v && j.v !== APP_VERSION) { if (document.hidden) { pending = j; Nudge.on('version'); } else popup(j); } } catch (e) { }
   }
-  function start() { setTimeout(check, 3000); setInterval(check, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); }
+  function start() {
+    setTimeout(check, 3000); setInterval(check, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (pending) { const j = pending; pending = null; popup(j); } check(); } });
+  }
   return { start, check, popup };
 })();
 
@@ -201,13 +217,15 @@ const App = (() => {
       } catch (e) { splash.querySelector('p').textContent = 'Could not load data: ' + e.message + '. If this keeps happening check API_URL in js/config.js and that the Web App is deployed.'; console.error(e); return; }
       buildNav(); initShell(); buildFilters(); statusEl = $('#status'); status();
       F.onChange(rerender);
-      Store.onData((D, first) => { mounted = {}; buildFilters(); status(); show(); toast('Data updated'); });
+      Store.onData((D, first) => { mounted = {}; Nudge.off('data'); buildFilters(); status(); show(); toast('Data updated'); });
       window.addEventListener('hashchange', show);
       $('#refresh').addEventListener('click', doRefresh);
       $('#theme').addEventListener('click', () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store.set('theme', t); });
       $('#print').addEventListener('click', () => window.print());
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
       setInterval(status, 60000); Updater.start();
+      const dataNudge = async () => { if (document.hidden || refreshing || Nudge.has('data')) return; if (await Store.newer()) Nudge.on('data'); };
+      setInterval(dataNudge, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) dataNudge(); });
       await show(); splash.classList.add('gone');
     }
   };
