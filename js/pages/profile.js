@@ -45,7 +45,7 @@ Pages.profile = (() => {
     const D = Store.D, c = D.custId.indexOf(String(id));
     if (c < 0) { host.replaceChildren(h('div', { class: 'empty big' }, h('h3', null, 'Customer not found'), h('p', null, 'No customer with id ' + id + ' in this data set.'), h('a', { href: '#/stores', class: 'btn' }, '← B2B Stores'))); return; }
     const S = last = compute(D, c), els = {}, kv = (l, v, hint) => { const k = UI.kpi({ label: l, value: v, hint: hint || ' ' }); k.title = kpiTip[l] || ''; return k; };
-    const cls = S.isB2B ? 'B2B store' : 'B2C customer', stype = D.hasST && S.isB2B ? D.cTypeName[c] : '', phones = D.custPhonesAll[c].filter(Boolean).join(', ');
+    const cls = (S.isB2B ? 'B2B store' : 'B2C customer') + (D.custSold && D.custSold[c] ? ' · Soldout' : ''), stype = D.hasST && S.isB2B ? D.cTypeName[c] : '', phones = D.custPhonesAll[c].filter(Boolean).join(', ');
     const back = h('a', { class: 'btn', href: '#', onclick: e => { e.preventDefault(); history.length > 1 ? history.back() : (location.hash = '#/stores'); } }, '← Back');
     const head = UI.card(D.custLabel[c], h('div', { class: 'phead' },
       h('span', { class: 'sbadge ' + (S.isB2B ? 'ok' : 'new') }, cls), stype ? h('span', { class: 'pchip' }, stype) : null, S.n ? h('span', { class: 'pchip' }, D.dict.city[S.city] || '—') : null,

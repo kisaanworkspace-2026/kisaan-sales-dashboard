@@ -119,6 +119,6 @@ const UI = {
     const d = (x - y) / y; return h('span', { class: 'parr ' + (d >= 0 ? 'up' : 'down'), title: tip }, (d >= 0 ? '▲ ' : '▼ ') + Math.round(Math.abs(d) * 100) + '%');
   },
   /** link to the store / customer profile page + performance arrow; c = customer index in Store.D */
-  storeLink(c, text, noArrow) { const D = Store.D, a = h('a', { class: 'slink', href: '#/store/' + (Store.name === 'interstate' ? 'i-' : '') + encodeURIComponent(D.custId[c]), title: 'Open full history', onclick: e => e.stopPropagation() }, text == null ? D.custLabel[c] : text); return noArrow ? a : h('span', { class: 'sl' }, a, UI.perf(c)); },
+  storeLink(c, text, noArrow) { const D = Store.D, a = h('a', { class: 'slink', href: '#/store/' + (Store.name === 'interstate' ? 'i-' : '') + encodeURIComponent(D.custId[c]), title: 'Open full history', onclick: e => e.stopPropagation() }, text == null ? D.custLabel[c] : text), sold = D.custSold && D.custSold[c] ? h('span', { class: 'soldout', title: 'This business was sold (Multiple Owner Inactive tab)' }, 'Soldout') : null; return noArrow ? (sold ? h('span', null, a, ' ', sold) : a) : h('span', { class: 'sl' }, a, sold ? ' ' : '', sold || '', UI.perf(c)); },
   pill(type, i) { return h('span', { class: 'pill', style: { '--pc': Store.D.typeColor[i] } }, type); }
 };

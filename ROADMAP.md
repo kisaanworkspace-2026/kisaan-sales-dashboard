@@ -84,3 +84,28 @@ Store types (global "Store type" filter, StoreTypes tab), stores not ordering fo
   - Filter click: unchanged, 40-100 ms at 1M rows (one pass over the rows; the full-range click ~210 ms). First visit of a page 51-65 ms avg.
 - Totals identical before/after: 500k = $47,473,362.83 / 244,912 orders; 1M = $95,021,920.21 / 488,925 orders; every KPI on every page equal; sample data KPIs equal to Phase 12. sw.js ksd-v20.
 - Next: live check on the real Sheet; then new requirements.
+
+## Phase 14 – Data foundation (ksd-v21)
+- Apps Script (Code.gs, CODE_VERSION p14) reads every tab by header name; no hard-coded column positions beyond the alias list at the top. Tab names are settings (Sheet1, Local Stores, Interstate Stores, Multiple Owner Inactive).
+- Store registry: Local Stores = region 0; Interstate Stores = region 2 (1 when its region says "regional"). Interstate wins when an id is in both tabs. Store type = the category column.
+- Per-customer payload field `cs` = [region, type, sold]. Types: store category, `Unmapped` (B2B not in any tab), `Website` (B2C not in any tab). Sold = id in Multiple Owner Inactive.
+- Scopes: Local dataset = region 0; Interstate dataset = Interstate + Regional.
+- Data check (meta.check) shows in the status bar as "⚠ data check" and in a details popup: missing tabs, ids in both tabs, duplicate ids, no region, unmapped counts, sold stores found in Sales, Interstate stores with no sales.
+- Page: js/decode.js reads `cs`; the old name-join is kept as a fallback. DEC_FMT = 2 (old caches ignored).
+- Totals (workbook 26238789): Local $9,894,150.39 / 52,247 orders; Regional+Interstate $1,663,345.99 / 658 orders. Matches pandas exactly.
+- Demo files rebuilt with tools/build_sample.py (anonymised, same rules, all three regions, sold stores, Website/Unmapped types).
+- Known: Nepozi 299058 is in both store tabs; the sheet should remove one entry.
+- Next: Phase 15 (pages follow the data).
+
+## Phase 15 – pages follow the data (ksd-v22)
+- Local Sales pages use the Local dataset only (region 0). Interstate Sales pages use Interstate + Regional.
+- Interstate pages: Region filter (Interstate Store / Regional Store), shown only when that region exists in the data. Store type filter lists only types present in that dataset (Website / Unmapped only if present).
+- "Regional stores" nav item removed (it is the Region filter now).
+- Soldout badge on store names (lists, links) and in the profile header. Sold stores are excluded from the not-ordering list; their revenue stays in totals.
+- Before / after (workbook 26238789):
+  - Local Sales: before $10,368,225.10 / 52,746 orders → after $9,894,150.39 / 52,247 (−$474,074.71 / −499 regional orders).
+  - Interstate Sales: before $1,189,271.28 / 159 orders → after $1,663,345.99 / 658 (+$474,074.71 / +499 regional).
+  - All stores: unchanged $11,557,496.38 / 52,905.
+  - Store counts before/after: to be read from the live sheet (not measured offline).
+- Smoke test (headless, demo data): no console errors on Overview, Interstate Overview/Stores/Products, B2B Stores.
+- Next: Phase 16 (look and layout).

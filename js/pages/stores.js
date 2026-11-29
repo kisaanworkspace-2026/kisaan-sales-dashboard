@@ -80,7 +80,7 @@ Pages.stores = (() => {
     const D = Store.D, { from, to } = F.range(), A = last = compute(from, to), bf = firstOrder(D), nd = to - from + 1, np = A.np;
     els.sub.textContent = `${dLong(from)} – ${dLong(to)}` + (F.isActive() ? ' · filtered' : '');
     const GR = groups(D), qq = F.st.q.trim().toLowerCase(), pass = g => (!F.st.stypes.size || F.st.stypes.has(GR.tname[g])) && (!qq || GR.search[g].includes(qq));
-    const base = A.lapsedAll.filter(e => pass(e.c));                                   // store-level filters only (store type, customer search)
+    const base = A.lapsedAll.filter(e => pass(e.c) && !D.custSold[e.c]);      // sold stores are not in not-ordering alerts                                   // store-level filters only (store type, customer search)
     const lapsed = base.filter(e => D.maxDay - e.last >= lapseGap).sort((a, b) => b.rev - a.rev);
     const newCut = A.cut, kp = (o, tip, fn) => { const k = UI.kpi(o); k.classList.add('clickable'); k.title = tip; k.onclick = fn; return k; };
     const goList = st => { statusF = st; store.set('storestatus', st); update(); els.listCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); els.listCard.classList.remove('flash'); void els.listCard.offsetWidth; els.listCard.classList.add('flash'); };

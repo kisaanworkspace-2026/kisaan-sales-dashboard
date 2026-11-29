@@ -16,14 +16,13 @@ const NAV = [
   { grp: 'Interstate sales', id: 'i-orders', page: 'orders', ds: 'interstate', title: 'Orders', icon: 'M4 6h16M4 12h16M4 18h10', line: true },
   { grp: 'Interstate sales', id: 'i-products', page: 'products', ds: 'interstate', title: 'Products', icon: 'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8', line: true },
   { grp: 'Interstate sales', id: 'i-customers', page: 'customers', ds: 'interstate', title: 'Stores', icon: 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21a8 8 0 0116 0', line: true },
-  { grp: 'Interstate sales', id: 'i-regional', page: 'customers', ds: 'main', title: 'Regional stores', icon: 'M3 9l1.5-5h15L21 9M4 9v11h16V9M9 20v-6h6v6', line: true },
   { grp: 'Interstate sales', id: 'i-cities', page: 'geography', ds: 'interstate', title: 'Cities', icon: 'M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11zM12 12a2 2 0 100-4 2 2 0 000 4z', line: true },
 ];
 /* ---- new-version popup ----
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v21';
+const APP_VERSION = 'ksd-v22';
 const Updater = (() => {
   let shown = false;
   async function hardRefresh(files) {
@@ -101,7 +100,7 @@ const App = (() => {
     dateBar = h('div', { class: 'datebar' }, h('div', { class: 'seg' }, preset('7d', '7D'), preset('30d', '30D'), preset('90d', '90D'), preset('mtd', 'MTD'), preset('all', 'All')), dFrom, h('span', null, '→'), dTo);
     dateBar._in = [dFrom, dTo]; dateBar._avail = h('span', { class: 'avail' }); dateBar.append(dateBar._avail);
     const sl = (label, key, list, fmt) => UI.slicer({ label, selected: S[key], options: list.map((v, i) => ({ value: key === 'dows' ? i : v, label: fmt ? fmt(v) : v })).sort((a, b) => key === 'dows' ? a.value - b.value : a.label.localeCompare(b.label)), onToggle: v => F.toggle(key, v), onClear: () => { S[key].clear(); F.changed(); } });
-    slicers = [sl('Order type', 'types', D.dict.type, t => t.toUpperCase()), sl('Product', 'prods', D.dict.prod), sl('City', 'cities', D.dict.city, c => c || '(unknown)'), ...(D.hasST ? [sl('Store type', 'stypes', D.stAll)] : []), sl('Weekday', 'dows', DOW)];
+    slicers = [sl('Order type', 'types', D.dict.type, t => t.toUpperCase()), sl('Product', 'prods', D.dict.prod), sl('City', 'cities', D.dict.city, c => c || '(unknown)'), ...(D.hasST ? [sl('Store type', 'stypes', D.stAll)] : []), ...(F.regionList().length ? [sl('Region', 'regions', F.regionList())] : []), sl('Weekday', 'dows', DOW)];
     const q = h('input', { type: 'search', class: 'custq', placeholder: 'Customer / phone…', value: S.q, oninput: e => { clearTimeout(q._t); q._t = setTimeout(() => F.set({ q: e.target.value }), 180); } });
     chips = h('div', { class: 'chips' });
     const views = h('div', { class: 'slicer' }), vb = h('button', { class: 'sbtn', type: 'button' }, h('span', null, 'Saved views'), h('i', { class: 'chev' })); let vp = null;
@@ -126,7 +125,7 @@ const App = (() => {
     dateBar._avail.textContent = `Data available: ${dLong(D.minDay)} – ${dLong(D.maxDay)}`;
     slicers.forEach(x => x.refresh());
     const mk = (label, set, fmt, key) => [...set].map(v => h('span', { class: 'chip' }, label + ': ', h('b', null, fmt ? fmt(v) : v), h('button', { type: 'button', 'aria-label': 'Remove', onclick: () => F.toggle(key, v) }, '✕')));
-    chips.replaceChildren(...mk('Type', S.types, t => t.toUpperCase(), 'types'), ...mk('Product', S.prods, null, 'prods'), ...mk('City', S.cities, c => c || '(unknown)', 'cities'), ...mk('Day', S.dows, d => DOW[d], 'dows'), ...mk('Store type', S.stypes, null, 'stypes'));
+    chips.replaceChildren(...mk('Type', S.types, t => t.toUpperCase(), 'types'), ...mk('Product', S.prods, null, 'prods'), ...mk('City', S.cities, c => c || '(unknown)', 'cities'), ...mk('Day', S.dows, d => DOW[d], 'dows'), ...mk('Store type', S.stypes, null, 'stypes'), ...mk('Region', S.regions, null, 'regions'));
     chips.style.display = chips.children.length ? '' : 'none';
   }
 
@@ -180,11 +179,11 @@ const App = (() => {
       F.useSet(ds); buildFilters(); status(); sp.classList.add('gone');
     }
     const host = $('#page');
-    if (!Store.D.n) { host.replaceChildren(h('div', { class: 'empty big' }, h('h3', null, 'No ' + ds + ' data yet'), h('p', null, 'Add a tab named "Interstate" to the Google Sheet (same columns) and paste the interstate sales there, then press refresh.'))); return; }
+    if (!Store.D.n) { host.replaceChildren(h('div', { class: 'empty big' }, h('h3', null, 'No interstate data yet'), h('p', null, 'Add the "Interstate Stores" tab to the Google Sheet (see the sheet layout), then press refresh.'))); return; }
     if (!Pages[page]) await new Promise((ok, no) => document.head.append(h('script', { src: `js/pages/${page}.js`, onload: ok, onerror: no })));
     current = Pages[page];
     if (!mounted[page] || mounted[page].D !== Store.D) { const el = h('div'); current.mount(el); mounted[page] = { D: Store.D, el }; }
-    host.replaceChildren(...[ds !== 'main' ? h('div', { class: 'dsbanner' }, '🚚 Interstate stores (the 6 named interstate stores only) · ', h('a', { href: '#/i-regional' }, 'Regional stores →')) : (nav.id === 'i-regional' ? h('div', { class: 'dsbanner' }, '🏬 Regional stores = every store except the interstate ones · ', h('a', { href: '#/i-customers' }, '← Interstate stores')) : null), mounted[page].el].filter(Boolean));
+    host.replaceChildren(...[ds !== 'main' ? h('div', { class: 'dsbanner' }, '🚚 Interstate sales: Interstate + Regional stores. Use the Region filter to split them.') : null, mounted[page].el].filter(Boolean));
     if (mounted[page].gen !== F.gen) { current.update(); mounted[page].gen = F.gen; }      // same filters + same data as last time: the page is already up to date
   }
 

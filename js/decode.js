@@ -43,7 +43,8 @@ function ksdDecode(p) {
     D.custRegion = Uint8Array.from(p.cs, x => x[0]); D.custSold = Uint8Array.from(p.cs, x => x[2]);
     D.cTypeName = p.cs.map(x => x[1]);
     D.stNames = [...new Set(D.cTypeName)].filter(x => x !== 'Unmapped' && x !== 'Website').sort();
-    D.hasST = true; D.stAll = [...D.stNames, 'Website', 'Unmapped'];
+    const present = new Set(D.cTypeName);                             // only the types this dataset actually has
+    D.hasST = true; D.stAll = [...D.stNames, ...['Website', 'Unmapped'].filter(x => present.has(x))];
   } else {                                                                  // older payloads: join on the store name
     const norm = x => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim(), tmap = new Map((p.st || []).map(r => [norm(r[0]), r[1]]));
     D.hasST = tmap.size > 0; D.stNames = [...new Set(tmap.values())].sort(); D.stAll = D.hasST ? [...D.stNames, 'Unmapped'] : [];

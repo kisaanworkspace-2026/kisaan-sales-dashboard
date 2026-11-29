@@ -173,3 +173,5 @@ th .info{text-transform:none;letter-spacing:0}.kl{display:flex;align-items:cente
 .nvbox{background:var(--card);color:var(--ink);border-radius:14px;padding:24px 26px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .nvic{font-size:34px}.nvbox h3{margin:6px 0 8px}.nvbox p{margin:0 0 16px;color:var(--mut);font-size:14px;line-height:1.45}
 .nvbtn{background:var(--brand);color:#fff;border:0;border-radius:9px;padding:10px 22px;font-size:15px;font-weight:600;cursor:pointer}.nvbtn:disabled{opacity:.6;cursor:default}
+
+.soldout{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:600;background:#fde8e8;color:#b42318;vertical-align:middle}
