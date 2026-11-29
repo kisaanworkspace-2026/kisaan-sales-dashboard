@@ -2,3 +2,4 @@
 - Header totals (lines, orders, sheet rows) now show the combined total of Local and Interstate.
 - Compare stores: the search box comes back after a data reload.
 - Every card now follows the filters (product, city, order type, store type, weekday, search). Inactive customers and stores not ordering recently use all dates, because they measure time since the last order.
+- Compare stores: each store's colour dot now shows its chart colour.
