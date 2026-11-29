@@ -1,5 +1,5 @@
 {
- "v": "ksd-v27",
+ "v": "ksd-v28",
  "files": [
   "index.html",
   "css/app.css",
@@ -26,10 +26,9 @@
   "assets/apple-touch-icon.png"
  ],
  "notes": [
-  "Refresh now updates Local and Interstate data together.",
-  "New stores: a store is new in the month of its first B2B order (from May 2026 onward, because the sheet starts on 1 Apr 2026).",
-  "Compare stores: the weekly revenue chart shows the start date of each week, hover values, and a short explanation.",
-  "Compare stores: search with checkboxes, select several stores at once (max 7).",
-  "\"What's new\" list in the update popup."
+  "Refresh loads Local and Interstate in one step: one progress bar, both sheet tabs requested together.",
+  "Header totals (lines, orders, sheet rows) now show the combined total of Local and Interstate.",
+  "Compare stores: the search box comes back after a data reload.",
+  "Every card now follows the filters (product, city, order type, store type, weekday, search). Inactive customers and stores not ordering recently use all dates, because they measure time since the last order."
  ]
 }

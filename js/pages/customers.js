@@ -22,10 +22,22 @@ Pages.customers = (() => {
     }
     return A;
   }
+  /* per customer over ALL dates, but using the global filters (product, city, order type, store type, weekday, search, region).
+     Cached until the filters or the data change. */
+  let H = null;
+  function hist() {
+    const D = Store.D; if (H && H.D === D && H.gen === F.gen) return H;
+    const sel = F.mask(D.minDay, D.maxDay, 0), n = nc(), ord = new Int32Array(n), rev = new Float64Array(n), first = new Float64Array(n).fill(1e9), last = new Float64Array(n).fill(-1e9), seen = new Uint8Array(D.nOrders);
+    for (let i = 0; i < D.n; i++) {
+      if (!sel[i]) continue; const k = D.oi[i]; if (seen[k]) continue; seen[k] = 1;
+      const c = D.oCust[k]; ord[c]++; rev[c] += D.oTotal[k]; if (D.oDay[k] > last[c]) last[c] = D.oDay[k]; if (D.oDay[k] < first[c]) first[c] = D.oDay[k];
+    }
+    return H = { D, gen: F.gen, ord, rev, first, last };
+  }
   function risk() {
-    const D = Store.D, L = life(D), out = [], lim = D.maxDay - gap;
-    for (let c = 0; c < nc(); c++) if (D.cOrders[c] >= 2 && D.cLast[c] < lim && (!F.st.q.trim() || D.custSearch[c].includes(F.st.q.trim().toLowerCase()))) out.push(c);
-    return out.sort((a, b) => L[b] - L[a]);
+    const D = Store.D, Hh = hist(), out = [], lim = D.maxDay - gap, q = F.st.q.trim().toLowerCase();
+    for (let c = 0; c < nc(); c++) if (Hh.ord[c] >= 2 && Hh.last[c] < lim && (!q || D.custSearch[c].includes(q))) out.push(c);
+    return out.sort((a, b) => Hh.rev[b] - Hh.rev[a]);
   }
   function openCustomer(c) {
     const D = Store.D, L = life(D), ord = [], pm = new Map();
@@ -41,7 +53,7 @@ Pages.customers = (() => {
   function update() {
     const D = Store.D, { from, to } = F.range(), A = last = compute(from, to), L = life(D), act = A.active.length;
     els.sub.textContent = `${dLong(from)} – ${dLong(to)}` + (F.isActive() ? ' · filtered' : '');
-    const rk = risk(), atRiskRev = rk.reduce((s, c) => s + L[c], 0);
+    const rk = risk(), Hh = hist(), atRiskRev = rk.reduce((s, c) => s + Hh.rev[c], 0);
     els.kpis.replaceChildren(UI.kpi({ label: 'Active customers', value: fmtInt(act), hint: 'ordered in period' }), UI.kpi({ label: 'New customers', value: fmtInt(A.newC), hint: act ? pct(A.newC / act, 0) + ' of active' : '' }),
       UI.kpi({ label: 'Returning', value: fmtInt(A.retC), hint: act ? pct(A.retC / act, 0) + ' of active' : '' }), UI.kpi({ label: 'Orders per customer', value: act ? (A.orders / act).toFixed(1) : '—', hint: money0(act ? A.rev0 / act : 0) + ' revenue each' }),
       UI.kpi({ label: `Inactive ${gap}+ days`, value: fmtInt(rk.length), hint: money0(atRiskRev) + ' lifetime value' }));
@@ -57,14 +69,14 @@ Pages.customers = (() => {
     els.seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.g === gap));
   }
   function mount(root) {
-    const D = Store.D, L = () => life(D), age = c => D.maxDay - D.cLast[c];
+    const D = Store.D, age = c => D.maxDay - hist().last[c];
     const sr = { placeholder: 'Search customer…', text: c => D.custSearch[c] };
     els.sub = h('span'); els.kpis = h('div', { class: 'kpis k5' }); els.trend = h('div'); els.mix = h('div'); els.freq = h('div');
     els.seg = h('div', { class: 'seg' }, [14, 30, 60, 90].map(g => h('button', { type: 'button', 'data-g': g, onclick: () => { gap = g; store.set('riskgap', g); update(); } }, g + 'd')));
     els.risk = UI.table({ pageSize: 8, rows: [], onRow: openCustomer, csvName: 'inactive-customers.csv', search: sr, cols: [
-      { label: 'Customer', get: c => UI.storeLink(c), val: c => D.custLabel[c], csv: c => D.custLabel[c], cls: () => 'strong' }, { label: 'Orders', align: 'r', get: c => D.cOrders[c], val: c => D.cOrders[c] },
-      { label: 'Lifetime', align: 'r', get: c => money0(L()[c]), val: c => L()[c], csv: c => L()[c].toFixed(2) }, { label: 'Last order', get: c => dShort(D.cLast[c]), val: c => D.cLast[c], csv: c => dISO(D.cLast[c]) },
-      { label: 'Days ago', align: 'r', get: age, val: age }, { label: 'Usual gap', align: 'r', get: c => Math.round((D.cLast[c] - D.cFirst[c]) / (D.cOrders[c] - 1)) + 'd', val: c => (D.cLast[c] - D.cFirst[c]) / (D.cOrders[c] - 1) }] });
+      { label: 'Customer', get: c => UI.storeLink(c), val: c => D.custLabel[c], csv: c => D.custLabel[c], cls: () => 'strong' }, { label: 'Orders', align: 'r', get: c => hist().ord[c], val: c => hist().ord[c] },
+      { label: 'Lifetime', align: 'r', get: c => money0(hist().rev[c]), val: c => hist().rev[c], csv: c => hist().rev[c].toFixed(2) }, { label: 'Last order', get: c => dShort(hist().last[c]), val: c => hist().last[c], csv: c => dISO(hist().last[c]) },
+      { label: 'Days ago', align: 'r', get: age, val: age }, { label: 'Usual gap', align: 'r', get: c => hist().ord[c] > 1 ? Math.round((hist().last[c] - hist().first[c]) / (hist().ord[c] - 1)) + 'd' : '—', val: c => hist().ord[c] > 1 ? (hist().last[c] - hist().first[c]) / (hist().ord[c] - 1) : 1e9 }] });
     const kind = c => D.cFirst[c] >= F.range().from ? 'New' : 'Returning';
     els.tbl = UI.table({ pageSize: 15, rows: [], onRow: openCustomer, csvName: 'customers.csv', search: sr, cols: [
       { label: 'Customer', get: c => UI.storeLink(c), val: c => D.custLabel[c], csv: c => D.custLabel[c], cls: () => 'strong' }, { label: 'Phone', get: c => D.custPhonesAll[c].join(', ') },

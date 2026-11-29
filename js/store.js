@@ -67,7 +67,13 @@ const Store = (() => {
     D: null, name: 'main', sets: {}, mode: CFG.API_URL ? 'live' : 'demo', loadedAt: 0, source: '',
     onData(fn) { listeners.push(fn); },
     /** cheap check (a=ver): true when the sheet has changed since the loaded data. Never throws. */
-    async newer() { try { if (!S.D) return false; const { v } = await api('a=ver'); return v !== S.D.ver; } catch (e) { return false; } },
+    async newer() {                                             // true when Local or Interstate changed since the loaded data
+      try {
+        if (!S.D) return false;
+        const [a, b] = await Promise.all([api('a=ver'), S.sets.interstate ? api('a=ver&tab=interstate') : null]);
+        return a.v !== (S.sets.main || S.D).ver || !!(b && S.sets.interstate && b.v !== S.sets.interstate.ver);
+      } catch (e) { return false; }
+    },
     emit(first) { listeners.forEach(f => f(S.D, first)); },
 
     async init(setStatus) { const D = await S._init(setStatus); S.sets.main = D; return D; },
@@ -111,6 +117,23 @@ const Store = (() => {
       setStatus && setStatus('First load – fetching data…');
       await S.refresh(true);
       return S.D;
+    },
+
+    /** Refresh button: Local and Interstate are fetched in ONE run (parallel requests, one progress bar, one build step). */
+    async refreshAll(force) {
+      if (!CFG.API_URL) return false;
+      const t0 = performance.now(), f = force ? '&force=1' : '';
+      await prog('Downloading from Google Sheet…', 10);
+      const [rm, ri] = await Promise.all([api('a=data' + f), api('a=data&tab=interstate' + f)]);
+      await prog('Unzipping…', 60);
+      const [dm, di] = await Promise.all([
+        build({ gz: rm.gz, v: rm.v, cache: 'dec_main', fmt: DEC_FMT, savedAt: Date.now() }),
+        build({ gz: ri.gz, v: ri.v, cache: 'dec_interstate', fmt: DEC_FMT, savedAt: Date.now() })]);
+      await prog('Building tables…', 85);
+      S.sets.main = dm; S.sets.interstate = di; S.loadedAt = Date.now(); S.source = 'Live from Google Sheet'; S.ms = performance.now() - t0;
+      S.D = S.name === 'interstate' ? di : dm;
+      S.emit(false);
+      return true;
     },
 
     /** force=true ignores caches (Refresh button). Emits only if data actually changed. */

@@ -21,7 +21,7 @@ const NAV = [
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v27';
+const APP_VERSION = 'ksd-v28';
 /* Shared idle nudge: glows the Refresh button, shows a label and a "●" tab-title badge.
    Keys: 'data' (sheet changed) and 'version' (new app version). Cleared with off(). */
 const Nudge = (() => {
@@ -91,7 +91,7 @@ const App = (() => {
     try {
       if (!CFG.API_URL) { show('ok', 'Demo data – nothing to refresh from a Google Sheet', false); hideT = setTimeout(() => box.hidden = true, 5000); }
       else {
-        await Store.refresh(true); await Store.pullSet('interstate', true);   // refresh both datasets together
+        await Store.refreshAll(true);                              // Local + Interstate in one fetch
         clearInterval(creep); set('Done', 100); await new Promise(r => setTimeout(r, 250));
         show('ok', `✓ Updated · ${fmtInt(Store.D.n)} rows · ${((performance.now() - t0) / 1000).toFixed(1)} s`, false); hideT = setTimeout(() => box.hidden = true, 6000);
       }
@@ -144,15 +144,23 @@ const App = (() => {
     chips.style.display = chips.children.length ? '' : 'none';
   }
 
+  /** header totals: Local + Interstate together once both are loaded */
+  function totals() {
+    const D = Store.D, m = Store.sets.main, i = Store.sets.interstate;
+    if (!m || !i) return { n: D.n, orders: D.nOrders, maxDay: D.maxDay, meta: D.meta };
+    const a = m.meta || {}, b = i.meta || {}, mn = [a.min, b.min].filter(x => x != null), mx = [a.max, b.max].filter(x => x != null);
+    return { n: m.n + i.n, orders: m.nOrders + i.nOrders, maxDay: Math.max(m.maxDay, i.maxDay),
+      meta: { rows: (a.rows || 0) + (b.rows || 0), sheetRows: a.sheetRows, min: mn.length ? Math.min(...mn) : null, max: mx.length ? Math.max(...mx) : null, check: a.check || b.check } };
+  }
   function status() {
-    const D = Store.D, ago = Math.max(0, Math.round((Date.now() - Store.loadedAt) / 60000));
-    statusEl.replaceChildren(h('b', null, Store.mode === 'demo' ? 'DEMO DATA' : 'LIVE'), ` · ${fmtInt(D.n)} lines · ${fmtInt(D.nOrders)} orders · data to ${dLong(D.maxDay)}`, Store.mode === 'live' ? ` · synced ${ago < 1 ? 'just now' : ago + ' min ago'}` : '', ` · ${Math.round(Store.ms)} ms`);
-    statusEl.title = Store.source; const w = D.w || {}, m = D.meta;
+    const D = Store.D, ago = Math.max(0, Math.round((Date.now() - Store.loadedAt) / 60000)), T = totals();
+    statusEl.replaceChildren(h('b', null, Store.mode === 'demo' ? 'DEMO DATA' : 'LIVE'), ` · ${fmtInt(T.n)} lines · ${fmtInt(T.orders)} orders · data to ${dLong(T.maxDay)}`, Store.mode === 'live' ? ` · synced ${ago < 1 ? 'just now' : ago + ' min ago'}` : '', ` · ${Math.round(Store.ms)} ms`);
+    statusEl.title = Store.source; const w = D.w || {}, m = T.meta;
     if (m && m.rows) {
       statusEl.append(` · ${fmtInt(m.rows)} of ${fmtInt(m.sheetRows)} sheet rows · ${dShort(m.min)} to ${dShort(m.max)}`);
-      let prev = 0; try { prev = +localStorage.getItem('ksd_rows_' + Store.name) || 0; } catch (e) { }
+      let prev = 0; try { prev = +localStorage.getItem('ksd_rows_all') || 0; } catch (e) { }
       if (m.rows < prev) statusEl.append(h('span', { class: 'warn', title: 'The previous load had ' + fmtInt(prev) + ' rows. If rows were not deleted on purpose, check the Google Sheet.' }, ` · ⚠ ${fmtInt(prev - m.rows)} fewer rows than last time`));
-      try { localStorage.setItem('ksd_rows_' + Store.name, String(Math.max(m.rows, 0))); } catch (e) { }
+      try { localStorage.setItem('ksd_rows_all', String(Math.max(m.rows, 0))); } catch (e) { }
     }
     if (m && m.sheetRows > m.rows + (w.skipped || 0) + 0 && w.skipped) statusEl.append(h('span', { class: 'warn', title: 'Rows with a missing order id or an unreadable date are skipped. Check the Sheet.' }, ` · ⚠ ${fmtInt(w.skipped)} rows skipped`));
     if (w.swapped) statusEl.append(h('span', { class: 'warn', title: 'Dates written day/month were read as month/day by Google Sheets. They were corrected automatically. Tip: File > Settings > Locale = Australia or India.' }, ` · ⚠ ${fmtInt(w.swapped)} dates auto-corrected`));
@@ -216,6 +224,7 @@ const App = (() => {
         await Store.init(t => splash.querySelector('p').textContent = t);
       } catch (e) { splash.querySelector('p').textContent = 'Could not load data: ' + e.message + '. If this keeps happening check API_URL in js/config.js and that the Web App is deployed.'; console.error(e); return; }
       buildNav(); initShell(); buildFilters(); statusEl = $('#status'); status();
+      Store.loadSet('interstate').then(() => status()).catch(() => { });     // header totals need both datasets (loads in background)
       F.onChange(rerender);
       Store.onData((D, first) => { mounted = {}; Nudge.off('data'); buildFilters(); status(); show(); toast('Data updated'); });
       window.addEventListener('hashchange', show);

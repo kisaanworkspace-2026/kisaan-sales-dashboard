@@ -121,7 +121,10 @@ Pages.stores = (() => {
     els.cmpProd.replaceChildren(h('h4', { class: 'cmp-h' }, 'Units by product'), plist.length ? h('div', { class: 'scrollx' }, h('table', { class: 'lines heat' }, h('thead', null, h('tr', null, h('th', null, 'Product'), cols.map(({ s: st, c }) => h('th', { class: 'r' }, dot(c), st.name)))),
       h('tbody', null, plist.map(([p, u]) => h('tr', null, h('td', { class: 'strong' }, D.dict.prod[p]), Array.from(u, v => h('td', { class: 'r' }, v ? fmtInt(v) : '·'))))))) : h('p', { class: 'mut' }, 'No products in the selected dates.'));
   }
-  function renderCompare() { renderPicker(); renderResults(); }
+  function renderCompare() {                                    // each part on its own, so one failure never blanks the whole card
+    try { renderPicker(); } catch (e) { console.error(e); els.cmpPick.replaceChildren(h('p', { class: 'warn' }, 'Store search could not load: ' + (e && e.message || e))); }
+    try { renderResults(); } catch (e) { console.error(e); els.cmpTable.replaceChildren(h('p', { class: 'warn' }, 'Comparison could not be built: ' + (e && e.message || e))); }
+  }
   const firstCust = g => { const D = Store.D, GR = groups(D); if (!firstCust._m || firstCust._D !== D) { firstCust._D = D; firstCust._m = new Map(); for (let c = 0; c < D.custName.length; c++) { const q = GR.g[c]; if (!firstCust._m.has(q)) firstCust._m.set(q, c); } } return firstCust._m.get(g); };
   /** a store is NEW from the first full month after the sheet's first day (no earlier history exists) */
   function newFromDay(D) { const d = dt(D.minDay); return Math.round(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 864e5); }
@@ -167,7 +170,10 @@ Pages.stores = (() => {
     }
     // every B2B store, whole history, ANY order type, NO date / city / product / weekday filters: last order must be the real last order in the Sheet
     const G = GR, L = new Map();
-    for (let k = 0; k < D.nOrders; k++) {
+    /* all dates, but the global filters apply (product, city, order type, weekday, customer search, region) */
+    const selA = F.mask(D.minDay, D.maxDay, 0), doneO = new Uint8Array(D.nOrders);
+    for (let i = 0; i < D.n; i++) {
+      if (!selA[i]) continue; const k = D.oi[i]; if (doneO[k]) continue; doneO[k] = 1;
       const g = G.g[D.oCust[k]]; if (!G.b2b[g]) continue;
       const e = L.get(g) || L.set(g, { c: g, last: -1e9, first: 1e9, n: 0, rev: 0, city: 0 }).get(g);
       e.n++; e.rev += D.oTotal[k]; if (D.oDay[k] >= e.last) { e.last = D.oDay[k]; e.city = D.oCity[k]; } if (D.oDay[k] < e.first) e.first = D.oDay[k];
@@ -193,7 +199,8 @@ Pages.stores = (() => {
     UI.drawer(UI.storeLink(e.c), 'Phone ' + groups(D).phone[e.c], h('div', { class: 'kvs' }, kv('Store type', typeName(D, e.c) || '—'), kv('City', D.dict.city[e.city] || '—'), kv('Last order', dLong(e.last)), kv('Days since last order', D.maxDay - e.last), kv('Typical gap between orders', gapAvg == null ? '—' : gapAvg + ' days'), kv('Orders (all time)', fmtInt(e.n)), kv('Revenue (all time)', money0(e.rev))));
   }
   function update() {
-    try { update2(); renderCompare(); } catch (e) { console.error(e); els.kpis.replaceChildren(h('div', { class: 'warn' }, 'B2B Stores could not be built: ' + (e && e.message || e))); }
+    try { update2(); } catch (e) { console.error(e); els.kpis.replaceChildren(h('div', { class: 'warn' }, 'B2B Stores could not be built: ' + (e && e.message || e))); }
+    renderCompare();
   }
   function update2() {
     const D = Store.D, { from, to } = F.range(), A = last = compute(from, to), bf = firstOrder(D), nd = to - from + 1, np = A.np;
@@ -243,6 +250,7 @@ Pages.stores = (() => {
     els.warm.textContent = `"New" = the store's first B2B order falls in the selected dates and is after the first month of data (new from ${dLong(newFromDay(D))}). Stores that ordered before that are "existing", because the sheet has no earlier history; the first 7 days are left out of the "opened" graph. "Not ordered" counts from the latest date in the data across the whole history. "Missing products" are products bought by at least 10% of similar stores (same store type) that this store has not ordered in the selected period.`;
   }
   function mount(root) {
+    els.cmpIn = null;                                          // the picker is rebuilt in the new page element (after a data reload the old one was detached)
     const D = Store.D, bf = () => firstOrder(D), seg = (vals, cur, set, suf) => h('div', { class: 'seg' }, vals.map(v => h('button', { type: 'button', 'data-v': v, onclick: () => { set(v); update(); } }, v + suf)));
     els.sub = h('span'); els.kpis = h('div', { class: 'kpis k5' }); els.cmpPick = h('div'); els.cmpTable = h('div'); els.cmpChart = h('div'); els.cmpProd = h('div'); els.types = h('div'); els.trend = h('div'); els.mix = h('div'); els.opened = h('div'); els.city = h('div'); els.prod = h('div'); els.warm = h('div', { class: 'note' }); els.lowSub = h('span');
     els.lapseSeg = seg([30, 45, 60, 90], lapseGap, v => { lapseGap = v; store.set('lapse', v); }, 'd'); els.itemSeg = seg([3, 4, 5, 6], maxItems, v => { maxItems = v; store.set('maxitems', v); }, '');
