@@ -21,7 +21,7 @@ const NAV = [
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v31';
+const APP_VERSION = 'ksd-v32';
 /* Shared idle nudge: glows the Refresh button, shows a label and a "●" tab-title badge.
    Keys: 'data' (sheet changed) and 'version' (new app version). Cleared with off(). */
 const Nudge = (() => {
@@ -159,6 +159,17 @@ const App = (() => {
     return { n: m.n + i.n, orders: m.nOrders + i.nOrders, maxDay: Math.max(m.maxDay, i.maxDay),
       meta: { rows: (a.rows || 0) + (b.rows || 0), sheetRows: a.sheetRows, min: mn.length ? Math.min(...mn) : null, max: mx.length ? Math.max(...mx) : null, check: a.check || b.check } };
   }
+  /** What's new: every release with its date (history.json, written by tools/release.py) */
+  async function openWhatsNew() {
+    const body = h('div', null, h('p', { class: 'kv-hint' }, 'Loading history…'));
+    UI.drawer("What's new", 'Every update, with the date it went live', body);
+    try {
+      const list = await (await fetch('history.json?t=' + Date.now(), { cache: 'no-store' })).json();
+      body.replaceChildren(...list.map(e => h('div', { class: 'wn' },
+        h('div', { class: 'wnh' }, h('b', null, e.v), h('span', { class: 'mut' }, ' · ' + (e.date ? new Date(e.date + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : 'date not recorded'))),
+        h('ul', { class: 'nvnotes' }, e.notes.map(n => h('li', null, n))))));
+    } catch (e) { body.replaceChildren(h('p', { class: 'warn' }, 'Could not load the history. Check your connection and try again.')); }
+  }
   function status() {
     const D = Store.D, ago = Math.max(0, Math.round((Date.now() - Store.loadedAt) / 60000)), T = totals();
     statusEl.replaceChildren(h('b', null, Store.mode === 'demo' ? 'DEMO DATA' : 'LIVE'), ` · ${fmtInt(T.n)} lines · ${fmtInt(T.orders)} orders · data to ${dLong(T.maxDay)}`, Store.mode === 'live' ? ` · synced ${ago < 1 ? 'just now' : ago + ' min ago'}` : '', ` · ${Math.round(Store.ms)} ms`);
@@ -241,6 +252,7 @@ const App = (() => {
       Store.onData((D, first) => { mounted = {}; Nudge.off('data'); buildFilters(); status(); show(); toast('Data updated'); });
       window.addEventListener('hashchange', show);
       $('#refresh').addEventListener('click', doRefresh);
+      $('#whatsnew').addEventListener('click', e => { e.preventDefault(); openWhatsNew(); });
       $('#theme').addEventListener('click', () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store.set('theme', t); });
       $('#print').addEventListener('click', () => window.print());
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });

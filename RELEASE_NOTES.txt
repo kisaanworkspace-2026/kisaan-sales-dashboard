@@ -1,2 +1,4 @@
-- Store profile: the product trend compares the selected dates with the same number of days before, instead of 30 days.
-- Store profile: the product trend and improvement ideas update when the dates or filters change.
+- Filters panel spans the dashboard width under the filter bar.
+- Footer with copyright, Powered by Tech Infinito & JB Tech, Designed by Khalsa Ji, and a What's new link.
+- What's new shows the complete history of updates with dates.
+- Sidebar bottom: Kisaan logo, address and social links, with WhatsApp to +91 97794 35594.

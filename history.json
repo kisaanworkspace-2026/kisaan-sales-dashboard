@@ -1,0 +1,63 @@
+[
+ {
+  "v": "ksd-v32",
+  "date": "2026-12-05",
+  "notes": [
+   "Filters panel spans the dashboard width under the filter bar.",
+   "Footer with copyright, Powered by Tech Infinito & JB Tech, Designed by Khalsa Ji, and a What's new link.",
+   "What's new shows the complete history of updates with dates.",
+   "Sidebar bottom: Kisaan logo, address and social links, with WhatsApp to +91 97794 35594."
+  ]
+ },
+ {
+  "v": "ksd-v31",
+  "date": "2026-12-05",
+  "notes": [
+   "Store profile: the product trend compares the selected dates with the same number of days before, instead of 30 days.",
+   "Store profile: the product trend and improvement ideas update when the dates or filters change."
+  ]
+ },
+ {
+  "v": "ksd-v30",
+  "date": "2026-12-05",
+  "notes": [
+   "First load shows a progress bar with steps and percentages, and loads Local and Interstate together.",
+   "Products: Product × store type shows 20 products per page at full width. \"Not sold in period\" moved to the bottom, full width.",
+   "Products: clicking a product shows each store's units against the same number of days before (green up, red down).",
+   "Store performance arrows compare the selected dates with the same number of days before, instead of the fixed 30 days.",
+   "Filters: one Filters button opens every filter, with a count of active filters."
+  ]
+ },
+ {
+  "v": "ksd-v29",
+  "date": "2026-11-29",
+  "notes": [
+   "Refresh loads Local and Interstate in one step: one progress bar, both sheet tabs requested together.",
+   "Header totals (lines, orders, sheet rows) now show the combined total of Local and Interstate.",
+   "Compare stores: the search box comes back after a data reload.",
+   "Every card now follows the filters (product, city, order type, store type, weekday, search). Inactive customers and stores not ordering recently use all dates, because they measure time since the last order.",
+   "Compare stores: each store's colour dot now shows its chart colour."
+  ]
+ },
+ {
+  "v": "ksd-v28",
+  "date": "2026-11-29",
+  "notes": [
+   "Refresh loads Local and Interstate in one step: one progress bar, both sheet tabs requested together.",
+   "Header totals (lines, orders, sheet rows) now show the combined total of Local and Interstate.",
+   "Compare stores: the search box comes back after a data reload.",
+   "Every card now follows the filters (product, city, order type, store type, weekday, search). Inactive customers and stores not ordering recently use all dates, because they measure time since the last order."
+  ]
+ },
+ {
+  "v": "ksd-v27",
+  "date": null,
+  "notes": [
+   "Refresh now updates Local and Interstate data together.",
+   "New stores: a store is new in the month of its first B2B order (from May 2026 onward, because the sheet starts on 1 Apr 2026).",
+   "Compare stores: the weekly revenue chart shows the start date of each week, hover values, and a short explanation.",
+   "Compare stores: search with checkboxes, select several stores at once (max 7).",
+   "\"What's new\" list in the update popup."
+  ]
+ }
+]

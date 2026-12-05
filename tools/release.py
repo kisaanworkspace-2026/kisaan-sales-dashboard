@@ -9,4 +9,8 @@ shell = re.search(r"SHELL = \[(.*?)\];", sw, re.S).group(1); files = re.findall(
 import os
 notes = [l.strip()[2:].strip() for l in open('RELEASE_NOTES.txt', encoding='utf-8') if l.strip().startswith('- ')] if os.path.exists('RELEASE_NOTES.txt') else []
 json.dump({'v': new, 'files': [f for f in files if f != './'], 'notes': notes}, open('version.json', 'w'), indent=1)
+import datetime
+hist = json.load(open('history.json', encoding='utf-8')) if os.path.exists('history.json') else []
+hist = [x for x in hist if x['v'] != new]; hist.insert(0, {'v': new, 'date': datetime.date.today().isoformat(), 'notes': notes})
+json.dump(hist, open('history.json', 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 print('released', new, '(%d what\'s-new bullets)' % len(notes))
