@@ -1,5 +1,15 @@
 [
  {
+  "v": "ksd-v33",
+  "date": "2026-12-05",
+  "notes": [
+   "Refresh button glows within a minute when the Google Sheet changes (it used to take up to 5 minutes).",
+   "Sidebar: the Kisaan logo has a transparent background, and the \"Data is pasted\" line is removed.",
+   "Social icons sit on one row, all in the same style.",
+   "Footer is full width and fixed at the bottom of the screen."
+  ]
+ },
+ {
   "v": "ksd-v32",
   "date": "2026-12-05",
   "notes": [

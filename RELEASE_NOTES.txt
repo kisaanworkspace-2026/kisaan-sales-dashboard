@@ -1,4 +1,4 @@
-- Filters panel spans the dashboard width under the filter bar.
-- Footer with copyright, Powered by Tech Infinito & JB Tech, Designed by Khalsa Ji, and a What's new link.
-- What's new shows the complete history of updates with dates.
-- Sidebar bottom: Kisaan logo, address and social links, with WhatsApp to +91 97794 35594.
+- Refresh button glows within a minute when the Google Sheet changes (it used to take up to 5 minutes).
+- Sidebar: the Kisaan logo has a transparent background, and the "Data is pasted" line is removed.
+- Social icons sit on one row, all in the same style.
+- Footer is full width and fixed at the bottom of the screen.

@@ -285,3 +285,13 @@ th .info{text-transform:none;letter-spacing:0}.kl{display:flex;align-items:cente
 .sitefoot a:hover{text-decoration:underline}
 .wn{padding:12px 0;border-bottom:1px solid var(--line)}
 .wnh{margin-bottom:6px}
+
+/* socials: one row, one style */
+.socials{flex-wrap:nowrap;gap:8px}
+.socials a,.socials a.wa{width:34px;height:34px;background:#ffffff14;color:#e6efe9;flex:none}
+.socials a:hover{background:#ffffff2e}
+/* footer: full width, fixed at the bottom, one line */
+.sitefoot{position:fixed;left:0;right:0;bottom:0;z-index:35;margin:0;padding:7px 16px;background:var(--bg);border-top:1px solid var(--line);font-size:12px;gap:4px 12px;flex-wrap:nowrap;white-space:nowrap}
+main:after{content:"";display:block;height:50px}
+.side{padding-bottom:56px}
+@media(max-width:820px){.sitefoot{white-space:normal;flex-wrap:wrap}}
