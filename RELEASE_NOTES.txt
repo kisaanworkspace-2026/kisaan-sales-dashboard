@@ -1,4 +1,4 @@
-- Refresh button glows within a minute when the Google Sheet changes (it used to take up to 5 minutes).
-- Sidebar: the Kisaan logo has a transparent background, and the "Data is pasted" line is removed.
-- Social icons sit on one row, all in the same style.
-- Footer is full width and fixed at the bottom of the screen.
+- Transparent Kisaan logo in the header and sidebar.
+- Day mode: white sidebar with dark text, and darker secondary text for easier reading.
+- Footer: copyright and Powered by on the left; Designed by and What's new on the right.
+- Collapsed sidebar: logo and social icons at the bottom; a group's pages show as icons under its icon and are clickable.
