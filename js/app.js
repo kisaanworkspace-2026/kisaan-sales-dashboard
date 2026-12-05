@@ -21,7 +21,7 @@ const NAV = [
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v30';
+const APP_VERSION = 'ksd-v31';
 /* Shared idle nudge: glows the Refresh button, shows a label and a "●" tab-title badge.
    Keys: 'data' (sheet changed) and 'version' (new app version). Cleared with off(). */
 const Nudge = (() => {

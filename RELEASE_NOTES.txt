@@ -1,5 +1,2 @@
-- First load shows a progress bar with steps and percentages, and loads Local and Interstate together.
-- Products: Product × store type shows 20 products per page at full width. "Not sold in period" moved to the bottom, full width.
-- Products: clicking a product shows each store's units against the same number of days before (green up, red down).
-- Store performance arrows compare the selected dates with the same number of days before, instead of the fixed 30 days.
-- Filters: one Filters button opens every filter, with a count of active filters.
+- Store profile: the product trend compares the selected dates with the same number of days before, instead of 30 days.
+- Store profile: the product trend and improvement ideas update when the dates or filters change.

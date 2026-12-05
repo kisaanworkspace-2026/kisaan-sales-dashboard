@@ -41,7 +41,9 @@ Pages.profile = (() => {
     return out;
   }
 
+  let lastHost = null, lastId = null;                          // so update() can rebuild the page when the dates or filters change
   function render(host, id) {
+    lastHost = host; lastId = id;
     const D = Store.D, c = D.custId.indexOf(String(id));
     if (c < 0) { host.replaceChildren(h('div', { class: 'empty big' }, h('h3', null, 'Customer not found'), h('p', null, 'No customer with id ' + id + ' in this data set.'), h('a', { href: '#/stores', class: 'btn' }, '← B2B Stores'))); return; }
     const S = last = compute(D, c), els = {}, kv = (l, v, hint) => { const k = UI.kpi({ label: l, value: v, hint: hint || ' ' }); k.title = kpiTip[l] || ''; return k; };
@@ -84,7 +86,7 @@ Pages.profile = (() => {
       { label: 'Share of units', align: 'r', get: x => pct(x.share, 1), val: x => x.share, csv: x => x.share.toFixed(4) }, { label: 'Orders with it', align: 'r', get: x => fmtInt(x.ords), val: x => x.ords },
       { label: '% of orders', align: 'r', get: x => pct(x.opo, 0), val: x => x.opo, csv: x => x.opo.toFixed(3) }, { label: 'Avg units / order', align: 'r', get: x => (x.units / x.ords).toFixed(1), val: x => x.units / x.ords },
       { label: 'Last ordered', get: x => dLong(x.last), val: x => x.last, csv: x => dISO(x.last) }, { label: 'Days since', align: 'r', get: x => D.maxDay - x.last, val: x => D.maxDay - x.last },
-      { label: 'Trend (30d vs prev 30d)', get: arrow, val: x => x.u0 ? x.u1 / x.u0 : x.u1 ? 99 : 0, csv: x => x.u0 ? (x.u1 / x.u0 - 1).toFixed(3) : '' }] });
+      { label: 'Trend (selected dates vs same days before)', get: arrow, val: x => x.u0 ? x.u1 / x.u0 : x.u1 ? 99 : 0, csv: x => x.u0 ? (x.u1 / x.u0 - 1).toFixed(3) : '' }] });
     els.mtx = h('div'); matrix(S, D, P, els.mtx);
     host.replaceChildren(h('div', { class: 'grid' }, head), kpis, h('div', { class: 'grid' },
       UI.card('Improvement ideas', els.ideas, { span: 12, sub: 'Rules worked out from this customer\'s own history and from ' + PS.label + ' (' + fmtInt(PS.n) + ')' }),
@@ -104,10 +106,12 @@ Pages.profile = (() => {
   }
 
   /* ---------- Pass B: products, similar stores, day-wise matrix, ideas ---------- */
-  const TREND_DAYS = 30;
+  /* trend windows come from the selected dates: the selected range and the same number of days just before it */
+  function trendInfo() { const { from, to } = F.range(), pr = F.prevRange(); return { from, to, span: to - from + 1, pf: pr ? pr.from : null, pt: pr ? pr.to : null }; }
+  function tlabel() { const T = trendInfo(); return T.pf == null ? 'selected dates' : `${dShort(T.from)} – ${dShort(T.to)} vs the ${T.span} days before`; }
   function prodStats(D, S) {
     const np = D.dict.prod.length, units = new Float64Array(np), ords = new Int32Array(np), lastD = new Int32Array(np).fill(-1), stamp = new Int32Array(np).fill(-1), u1 = new Float64Array(np), u0 = new Float64Array(np);
-    const e1 = D.maxDay, s1 = e1 - TREND_DAYS + 1, e0 = s1 - 1, s0 = e0 - TREND_DAYS + 1; S.lineByDay = new Map();
+    const T = trendInfo(), e1 = T.to, s1 = T.from, e0 = T.pt ?? -1, s0 = T.pf ?? 1e9; S.lineByDay = new Map();
     for (const k of S.ords) {
       const d = D.oDay[k], m = S.lineByDay.get(d) || S.lineByDay.set(d, new Map()).get(d);
       for (let i = D.oStart[k]; i < D.oStart[k + 1]; i++) {
@@ -137,16 +141,16 @@ Pages.profile = (() => {
     let mg = 0, mgAt = 0, prev = null; for (const k of S.ords) { const d = D.oDay[k]; if (prev != null && d - prev > mg) { mg = d - prev; mgAt = prev; } prev = d; }
     if (S.n >= 4 && mg > Math.max(2 * S.gap, S.gap + 7) + 0) out.push({ tone: 'mut', title: 'Longest break in history', text: mg + ' days without an order, after ' + dLong(mgAt) + '.' });
     const fall = P.rows.filter(x => x.u0 >= 10 && x.u1 <= x.u0 * .7).sort((a, b) => (b.u0 - b.u1) - (a.u0 - a.u1)).slice(0, 5);
-    if (fall.length) out.push({ tone: 'bad', title: 'Falling volumes', text: 'Last ' + TREND_DAYS + ' days vs the ' + TREND_DAYS + ' before: ' + fall.map(x => D.dict.prod[x.p] + ' ' + fmtInt(x.u0) + ' → ' + fmtInt(x.u1) + ' units (' + (x.u0 ? Math.round((x.u1 / x.u0 - 1) * 100) : 0) + '%)').join('; ') + '.' });
+    if (fall.length) out.push({ tone: 'bad', title: 'Falling volumes', text: tlabel() + ': ' + fall.map(x => D.dict.prod[x.p] + ' ' + fmtInt(x.u0) + ' → ' + fmtInt(x.u1) + ' units (' + (x.u0 ? Math.round((x.u1 / x.u0 - 1) * 100) : 0) + '%)').join('; ') + '.' });
     const rise = P.rows.filter(x => x.u1 >= 10 && x.u1 >= x.u0 * 1.3).sort((a, b) => (b.u1 - b.u0) - (a.u1 - a.u0)).slice(0, 4);
-    if (rise.length) out.push({ tone: 'good', title: 'Growing products', text: rise.map(x => D.dict.prod[x.p] + ' ' + fmtInt(x.u0) + ' → ' + fmtInt(x.u1) + ' units').join('; ') + ' (last ' + TREND_DAYS + ' days vs the ' + TREND_DAYS + ' before).' });
+    if (rise.length) out.push({ tone: 'good', title: 'Growing products', text: rise.map(x => D.dict.prod[x.p] + ' ' + fmtInt(x.u0) + ' → ' + fmtInt(x.u1) + ' units').join('; ') + ' (' + tlabel() + ').' });
     const lowV = P.rows.length <= 4 && S.n >= 3; if (lowV) out.push({ tone: 'bad', title: 'Very narrow range', text: 'Only ' + P.rows.length + ' different products have ever been ordered.' });
     if (!out.length) out.push({ tone: 'mut', title: 'No flags', text: 'Nothing stands out against the rules above.' });
     return out;
   }
-  const arrow = x => { if (!x.u0 && !x.u1) return h('span', { class: 'mut', title: 'No units in the last ' + 2 * TREND_DAYS + ' days' }, '—');
+  const arrow = x => { if (!x.u0 && !x.u1) return h('span', { class: 'mut', title: 'No units in the selected dates or the same number of days before' }, '—');
     const ch = x.u0 ? x.u1 / x.u0 - 1 : Infinity, cls = ch >= .1 ? 'good' : ch <= -.1 ? 'bad' : 'mut', sym = ch >= .1 ? '▲' : ch <= -.1 ? '▼' : '▬';
-    return h('span', { class: 'ta ' + cls, title: `Units in the last ${TREND_DAYS} days: ${fmtInt(x.u1)}; in the ${TREND_DAYS} days before: ${fmtInt(x.u0)}. Arrow: up if +10% or more, down if -10% or less.` }, sym + ' ' + (isFinite(ch) ? (ch > 0 ? '+' : '') + Math.round(ch * 100) + '%' : 'new')); };
+    return h('span', { class: 'ta ' + cls, title: `Units in the selected dates: ${fmtInt(x.u1)}; in the same number of days before: ${fmtInt(x.u0)}. Arrow: up if +10% or more, down if -10% or less.` }, sym + ' ' + (isFinite(ch) ? (ch > 0 ? '+' : '') + Math.round(ch * 100) + '%' : 'new')); };
   function matrix(S, D, P, host) {
     let mode = store.get('pmode', 'week'), idx = 0;
     const per = () => { const out = [], first = mode === 'week' ? weekStart(S.first) : monthStart(S.first), nx = k => mode === 'week' ? k + 7 : monthStart(k + 32);
@@ -191,5 +195,5 @@ Pages.profile = (() => {
     UI.drawer(dLong(d), ks.length + ' orders', h('table', { class: 'lines' }, h('tbody', null, ks.map(k => h('tr', { class: 'click', onclick: () => UI.openOrder(k, S.ords) }, h('td', null, 'Order #' + D.oId[k]), h('td', { class: 'r' }, fmtInt(D.oUnits[k]) + ' units'), h('td', { class: 'r' }, money2(D.oTotal[k])))))));
   }
 
-  return { title: 'Store profile', render, update() { }, get stats() { return last; } };
+  return { title: 'Store profile', render, update() { if (lastHost && lastHost.isConnected) render(lastHost, lastId); }, get stats() { return last; } };
 })();
