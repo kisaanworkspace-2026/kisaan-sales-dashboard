@@ -114,8 +114,8 @@ const Store = (() => {
         S.refresh(false).catch(() => { });                         // silent background check
         return S.D;
       }
-      setStatus && setStatus('First load – fetching data…');
-      await S.refresh(true);
+      setStatus && setStatus('First load – fetching data…', 0);
+      await S.refreshAll(true);                                   // Local + Interstate in one run
       return S.D;
     },
 

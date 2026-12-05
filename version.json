@@ -1,5 +1,5 @@
 {
- "v": "ksd-v29",
+ "v": "ksd-v30",
  "files": [
   "index.html",
   "css/app.css",
@@ -26,10 +26,10 @@
   "assets/apple-touch-icon.png"
  ],
  "notes": [
-  "Refresh loads Local and Interstate in one step: one progress bar, both sheet tabs requested together.",
-  "Header totals (lines, orders, sheet rows) now show the combined total of Local and Interstate.",
-  "Compare stores: the search box comes back after a data reload.",
-  "Every card now follows the filters (product, city, order type, store type, weekday, search). Inactive customers and stores not ordering recently use all dates, because they measure time since the last order.",
-  "Compare stores: each store's colour dot now shows its chart colour."
+  "First load shows a progress bar with steps and percentages, and loads Local and Interstate together.",
+  "Products: Product \u00d7 store type shows 20 products per page at full width. \"Not sold in period\" moved to the bottom, full width.",
+  "Products: clicking a product shows each store's units against the same number of days before (green up, red down).",
+  "Store performance arrows compare the selected dates with the same number of days before, instead of the fixed 30 days.",
+  "Filters: one Filters button opens every filter, with a count of active filters."
  ]
 }

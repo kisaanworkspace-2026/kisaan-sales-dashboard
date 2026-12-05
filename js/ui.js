@@ -106,18 +106,22 @@ const UI = {
   goStore(c) { location.hash = '#/store/' + (Store.name === 'interstate' ? 'i-' : '') + encodeURIComponent(Store.D.custId[c]); },
   /** scroll to a card and flash it */
   jump(el) { if (!el) return; const c = el.closest ? (el.closest('.card') || el) : el; c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); },
-  /** Performance rule used in EVERY table: revenue of the last 30 days of data vs the 30 days before, per customer / store. Whole history, filters do not change it. */
+  /** Performance rule used in EVERY table: revenue of the selected date range vs the same number of days just before it, per customer / store. Date range only (product / city filters do not change it). */
   perf(c) {
-    const D = Store.D;
-    if (!D._perf) { const n = D.custName.length, cur = new Float64Array(n), prev = new Float64Array(n), e = D.maxDay, a = e - 29, b = e - 59;
-      for (let k = 0; k < D.nOrders; k++) { const d = D.oDay[k]; if (d >= a) cur[D.oCust[k]] += D.oTotal[k]; else if (d >= b) prev[D.oCust[k]] += D.oTotal[k]; }
-      D._perf = { cur, prev, a, e, b }; }
+    const D = Store.D, { from, to } = F.range(), pr = F.prevRange(), key = from + ':' + to + ':' + (pr ? pr.from : '');
+    if (!D._perf || D._perf.key !== key) {
+      const n = D.custName.length, cur = new Float64Array(n), prev = new Float64Array(n);
+      for (let k = 0; k < D.nOrders; k++) { const d = D.oDay[k]; if (d >= from && d <= to) cur[D.oCust[k]] += D.oTotal[k]; else if (pr && d >= pr.from && d <= pr.to) prev[D.oCust[k]] += D.oTotal[k]; }
+      D._perf = { key, cur, prev, from, to, pf: pr ? pr.from : null, pt: pr ? pr.to : null };
+    }
     const P = D._perf, x = P.cur[c], y = P.prev[c];
-    const tip = `Last 30 days (${dLong(P.a)} – ${dLong(P.e)}): ${money0(x)}\nPrevious 30 days (${dLong(P.b)} – ${dLong(P.a - 1)}): ${money0(y)}\nChange = (last 30 − previous 30) ÷ previous 30. Revenue = order totals, whole history, not changed by filters.`;
+    if (P.pf == null) return h('span', { class: 'parr flat', title: 'No earlier period to compare with' }, '–');
+    const tip = `Selected dates (${dLong(P.from)} – ${dLong(P.to)}): ${money0(x)}\nSame number of days before (${dLong(P.pf)} – ${dLong(P.pt)}): ${money0(y)}\nChange = (selected − before) ÷ before. Revenue = order totals, not changed by filters.`;
     if (!x && !y) return h('span', { class: 'parr flat', title: tip + '\nNo orders in either period.' }, '–');
-    if (!y) return h('span', { class: 'parr up', title: tip + '\nNo orders in the previous 30 days, so no % can be shown.' }, '▲ new');
+    if (!y) return h('span', { class: 'parr up', title: tip + '\nNo orders in the earlier period, so no % can be shown.' }, '▲ new');
     const d = (x - y) / y; return h('span', { class: 'parr ' + (d >= 0 ? 'up' : 'down'), title: tip }, (d >= 0 ? '▲ ' : '▼ ') + Math.round(Math.abs(d) * 100) + '%');
   },
+
   /** link to the store / customer profile page + performance arrow; c = customer index in Store.D */
   storeLink(c, text, noArrow) { const D = Store.D, a = h('a', { class: 'slink', href: '#/store/' + (Store.name === 'interstate' ? 'i-' : '') + encodeURIComponent(D.custId[c]), title: 'Open full history', onclick: e => e.stopPropagation() }, text == null ? D.custLabel[c] : text), sold = D.custSold && D.custSold[c] ? h('span', { class: 'soldout', title: 'This business was sold (Multiple Owner Inactive tab)' }, 'Soldout') : null; return noArrow ? (sold ? h('span', null, a, ' ', sold) : a) : h('span', { class: 'sl' }, a, sold ? ' ' : '', sold || '', UI.perf(c)); },
   pill(type, i) { return h('span', { class: 'pill', style: { '--pc': Store.D.typeColor[i] } }, type); }

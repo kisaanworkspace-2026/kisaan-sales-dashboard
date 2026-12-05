@@ -21,7 +21,7 @@ const NAV = [
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v29';
+const APP_VERSION = 'ksd-v30';
 /* Shared idle nudge: glows the Refresh button, shows a label and a "●" tab-title badge.
    Keys: 'data' (sheet changed) and 'version' (new app version). Cleared with off(). */
 const Nudge = (() => {
@@ -107,6 +107,7 @@ const App = (() => {
     window.addEventListener('hashchange', () => menu(false)); document.addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
   }
 
+  let filtBadge = null, filtPanel = null;
   function buildFilters() {
     const D = Store.D, S = F.st; F.pruneUnknown(); F.prepare();
     const preset = (id, t) => h('button', { type: 'button', 'data-p': id, onclick: () => F.set({ preset: id }) }, t);
@@ -125,13 +126,19 @@ const App = (() => {
         h('div', { class: 'sfoot' }, h('button', { type: 'button', onclick: () => { const n = prompt('Name this view (current filters and dates):'); if (n) { list.push({ name: n.trim(), f: F.snapshot() }); store.set('views', list); toast('View saved'); } closeV(); } }, '+ Save current'), h('button', { type: 'button', onclick: closeV }, 'Close')));
       views.append(vp); });
     views.append(vb);
-    $('#filters').replaceChildren(h('div', { class: 'frow' }, dateBar, h('span', { class: 'vsep' }), ...slicers, q, views, h('button', { class: 'btn clear', type: 'button', onclick: () => { q.value = ''; F.clear(); } }, 'Reset filters')), chips);
+    filtBadge = h('b', { class: 'fbadge' });
+    const fp = h('div', { class: 'fpanel', hidden: true }, h('div', { class: 'fgrid' }, ...slicers, q), h('div', { class: 'fhint' }, 'Every filter applies to all pages. Active filters are listed under the bar.'));
+    filtPanel = fp;
+    const fb = h('button', { class: 'sbtn fbtn', type: 'button', 'aria-expanded': 'false', onclick: e => { e.stopPropagation(); fp.hidden = !fp.hidden; fb.setAttribute('aria-expanded', String(!fp.hidden)); } }, h('span', null, 'Filters'), filtBadge, h('i', { class: 'chev' }));
+    if (!window._fCloser) { window._fCloser = e => { if (filtPanel && !filtPanel.hidden && !filtPanel.parentNode.contains(e.target)) { filtPanel.hidden = true; } }; document.addEventListener('click', window._fCloser); }
+    $('#filters').replaceChildren(h('div', { class: 'frow' }, dateBar, h('span', { class: 'vsep' }), h('div', { class: 'fwrap' }, fb, fp), views, h('button', { class: 'btn clear', type: 'button', onclick: () => { q.value = ''; F.clear(); } }, 'Reset filters')), chips);
     syncFilters();
   }
 
   function syncFilters() {
     const S = F.st, D = Store.D, { from, to } = F.range();
     const cq = $('.custq'); if (cq && document.activeElement !== cq) cq.value = S.q;
+    if (filtBadge) { const n = ['types', 'prods', 'cities', 'stypes', 'regions', 'dows'].reduce((s, k) => s + (S[k] ? S[k].size : 0), 0) + (S.q ? 1 : 0); filtBadge.textContent = n; filtBadge.hidden = !n; }
     dateBar.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === S.preset));
     dateBar._in[0].value = dISO(from); dateBar._in[1].value = dISO(to);
     dateBar._in.forEach(i => { i.min = dISO(D.minDay); i.max = dISO(D.maxDay); });
@@ -215,13 +222,18 @@ const App = (() => {
   return {
     async start() {
       const splash = $('#splash');
+      const setSplash = (t, p) => { splash.querySelector('p').textContent = t; $('#sbar').style.width = (p || 0) + '%'; $('#spct').textContent = p == null ? '' : Math.round(p) + '%'; };
+      let splashCreep = null;
+      const splashProg = (t, p) => { clearInterval(splashCreep); setSplash(t, p); if (p === 10) { let v = 10; splashCreep = setInterval(() => { v = Math.min(58, v + (58 - v) * .06); setSplash(t, v); }, 250); } };   // server time is unknown: creep towards 58%
       Store.askPin = msg => new Promise(res => {                        // access PIN (kept on this device only)
         const inp = h('input', { type: 'password', placeholder: 'Access PIN', autocomplete: 'current-password' }), err = h('div', { class: 'pinerr' }, msg || ''), box = h('form', { class: 'pinbox', onsubmit: e => { e.preventDefault(); if (!inp.value.trim()) return; box.remove(); res(inp.value); } },
           h('img', { src: 'assets/icon-192.png', alt: '' }), h('h3', null, 'Kisaan Sales Dashboard'), h('p', null, 'Enter the access PIN to open the dashboard.'), inp, err, h('button', { type: 'submit' }, 'Open'));
         document.body.append(box); setTimeout(() => inp.focus(), 50);
       });
       try {
-        await Store.init(t => splash.querySelector('p').textContent = t);
+        Store.onProgress = splashProg;
+        await Store.init(t => setSplash(t, 0));
+        Store.onProgress = null; clearInterval(splashCreep);
       } catch (e) { splash.querySelector('p').textContent = 'Could not load data: ' + e.message + '. If this keeps happening check API_URL in js/config.js and that the Web App is deployed.'; console.error(e); return; }
       buildNav(); initShell(); buildFilters(); statusEl = $('#status'); status();
       Store.loadSet('interstate').then(() => status()).catch(() => { });     // header totals need both datasets (loads in background)
