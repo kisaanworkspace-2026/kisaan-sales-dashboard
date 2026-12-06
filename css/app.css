@@ -348,3 +348,9 @@ main:after{content:"";display:block;height:50px}
 .logo img{transform:none}
 .rail .sblogo{width:34px;padding:3px;border-width:2px;border-radius:9px;box-shadow:0 0 0 1.5px #2f6fbb}
 [data-theme=dark]{--line:#3a4c43;--soft:#22302a}
+
+/* v36: logo shown without any box, frame or plate */
+.logo,.sblogo,.rail .sblogo,[data-theme=dark] .logo,[data-theme=dark] .sblogo,[data-theme=dark] .rail .sblogo{background:transparent !important;border:0 !important;box-shadow:none !important;padding:0 !important;border-radius:0 !important}
+.logo{width:46px;height:46px}
+.sblogo{width:130px;height:auto}
+.rail .sblogo{width:40px;height:auto}

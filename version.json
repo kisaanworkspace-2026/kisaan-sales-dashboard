@@ -1,5 +1,5 @@
 {
- "v": "ksd-v35",
+ "v": "ksd-v36",
  "files": [
   "index.html",
   "css/app.css",
@@ -26,8 +26,6 @@
   "assets/apple-touch-icon.png"
  ],
  "notes": [
-  "Logo: removed the white box; the logo now sits in a white frame with a blue edge (header and sidebar).",
-  "Dark mode: borders and dividers are lighter so they are no longer too dark.",
-  "Data fetch: if the Google Sheet cannot be reached, the message now says what to check (Apps Script access set to Anyone, and the latest /exec link in config.js)."
+  "Logo: new Kisaan logo with its white background made transparent, shown without any box or border (header, sidebar and collapsed sidebar)."
  ]
 }
