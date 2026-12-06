@@ -1,4 +1,3 @@
-- Transparent Kisaan logo in the header and sidebar.
-- Day mode: white sidebar with dark text, and darker secondary text for easier reading.
-- Footer: copyright and Powered by on the left; Designed by and What's new on the right.
-- Collapsed sidebar: logo and social icons at the bottom; a group's pages show as icons under its icon and are clickable.
+- Logo: removed the white box; the logo now sits in a white frame with a blue edge (header and sidebar).
+- Dark mode: borders and dividers are lighter so they are no longer too dark.
+- Data fetch: if the Google Sheet cannot be reached, the message now says what to check (Apps Script access set to Anyone, and the latest /exec link in config.js).

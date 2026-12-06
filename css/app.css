@@ -340,3 +340,11 @@ main:after{content:"";display:block;height:50px}
 .rail .ngrp.open .gitems .nav.on::before{display:none}
 :root:not([data-theme=dark]) .rail .gitems .nav.on{color:#fff}
 .side,.rail .side{padding-bottom:58px !important}
+
+/* v35: no white plate; logo sits in a white frame with a blue edge; softer dark-mode borders */
+.logo,.sblogo,[data-theme=dark] .logo,[data-theme=dark] .sblogo{background:transparent;padding:0}
+.sblogo{width:120px;border:3px solid #fff;border-radius:14px;padding:6px;box-sizing:content-box;box-shadow:0 0 0 2px #2f6fbb}
+.logo{border:2px solid #fff;border-radius:10px;box-shadow:0 0 0 1.5px #2f6fbb;padding:2px;width:50px;height:50px;box-sizing:border-box}
+.logo img{transform:none}
+.rail .sblogo{width:34px;padding:3px;border-width:2px;border-radius:9px;box-shadow:0 0 0 1.5px #2f6fbb}
+[data-theme=dark]{--line:#3a4c43;--soft:#22302a}

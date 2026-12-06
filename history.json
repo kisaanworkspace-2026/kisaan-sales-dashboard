@@ -1,5 +1,14 @@
 [
  {
+  "v": "ksd-v35",
+  "date": "2026-12-06",
+  "notes": [
+   "Logo: removed the white box; the logo now sits in a white frame with a blue edge (header and sidebar).",
+   "Dark mode: borders and dividers are lighter so they are no longer too dark.",
+   "Data fetch: if the Google Sheet cannot be reached, the message now says what to check (Apps Script access set to Anyone, and the latest /exec link in config.js)."
+  ]
+ },
+ {
   "v": "ksd-v34",
   "date": "2026-12-05",
   "notes": [

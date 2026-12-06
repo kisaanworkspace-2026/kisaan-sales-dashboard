@@ -25,8 +25,9 @@ const Store = (() => {
   const PIN_KEY = 'ksd_pin', getPin = () => { try { return localStorage.getItem(PIN_KEY) || ''; } catch (e) { return ''; } }, setPin = v => { try { v ? localStorage.setItem(PIN_KEY, v) : localStorage.removeItem(PIN_KEY); } catch (e) { } };
   async function api(params) {
     for (let tries = 0; ; tries++) {
-      const pin = getPin(), r = await fetch(CFG.API_URL + (CFG.API_URL.includes('?') ? '&' : '?') + params + '&k=' + encodeURIComponent(pin), { redirect: 'follow' });
-      const j = await r.json();
+      const pin = getPin(); let r, j;
+      try { r = await fetch(CFG.API_URL + (CFG.API_URL.includes('?') ? '&' : '?') + params + '&k=' + encodeURIComponent(pin), { redirect: 'follow' }); j = await r.json(); }
+      catch (e) { throw new Error('Could not reach the Google Sheet. Check the Apps Script deployment is set to "Anyone" and the API_URL in config.js is the latest /exec link.'); }
       if (j.error === 'auth' || j.error === 'locked') {
         setPin('');
         if (!S.askPin || tries > 5) throw new Error(j.error === 'locked' ? 'Too many wrong PINs - try again in 10 minutes' : 'PIN required');
