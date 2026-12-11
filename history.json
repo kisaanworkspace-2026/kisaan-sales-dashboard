@@ -1,5 +1,17 @@
 [
  {
+  "v": "ksd-v38",
+  "date": "2026-12-11",
+  "notes": [
+   "Special Deals: the global date and filter bar is hidden on this page; the page has its own bar, which stays fixed while scrolling.",
+   "Special Deals: week buttons (4W, 8W, 12W, All) use the same style as the top bar.",
+   "Special Deals: clearer week labels (e.g. 23 Nov to 29 Nov), a dashed commitment line and a legend.",
+   "Special Deals: hover tooltips on every column header and card, including what \"Weeks met\" means.",
+   "Special Deals: commitment remark shown under each parent company (full text on hover).",
+   "Special Deals: \"Charge revenue\" renamed \"Revenue Generated\". Better loading message on first load."
+  ]
+ },
+ {
   "v": "ksd-v37",
   "date": "2026-12-11",
   "notes": [

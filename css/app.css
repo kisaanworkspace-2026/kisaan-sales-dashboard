@@ -372,3 +372,16 @@ main:after{content:"";display:block;height:50px}
 .deals td.ok{background:color-mix(in srgb,var(--good) 22%,transparent)}
 .deals td.bad{background:color-mix(in srgb,var(--bad) 22%,transparent)}
 .deals td.prog{color:var(--mut)}.deals td.off{color:var(--mut);opacity:.6}
+
+/* Special Deals v38 */
+.deals .dfilt{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0 10px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.deals .dfilt .seg{align-self:flex-end}
+.deals .tip{display:inline-block;margin-left:4px;color:var(--mut);cursor:help;font-weight:400}
+.deals .remark{font-size:11.5px;color:var(--mut);white-space:normal;max-width:260px;line-height:1.35;margin-top:2px}
+.deals .pname{white-space:normal;min-width:220px}
+.deals .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+.deals .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.deals .legend i.dash{background:none;border-top:2px dashed var(--c2);height:0;width:16px;border-radius:0}
+.deals .loading{display:flex;gap:14px;align-items:center}
+.deals .spin{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:dspin .9s linear infinite}
+@keyframes dspin{to{transform:rotate(360deg)}}

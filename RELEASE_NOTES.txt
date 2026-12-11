@@ -1,4 +1,6 @@
-- New page: Special Deals (Local Sales). Weekly kg per deal and store, Monday–Sunday weeks, met / missed colours.
-- Filters for parent company, store, date range and 4 / 8 / 12 week presets.
-- Weekly chart: kg vs commitment. Click a bar to see that week.
-- Click a deal to see each store's weekly kg. Charge revenue = kg × $/kg from the commitment.
+- Special Deals: the global date and filter bar is hidden on this page; the page has its own bar, which stays fixed while scrolling.
+- Special Deals: week buttons (4W, 8W, 12W, All) use the same style as the top bar.
+- Special Deals: clearer week labels (e.g. 23 Nov to 29 Nov), a dashed commitment line and a legend.
+- Special Deals: hover tooltips on every column header and card, including what "Weeks met" means.
+- Special Deals: commitment remark shown under each parent company (full text on hover).
+- Special Deals: "Charge revenue" renamed "Revenue Generated". Better loading message on first load.
