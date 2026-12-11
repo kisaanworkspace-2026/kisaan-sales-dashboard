@@ -1,5 +1,15 @@
 [
  {
+  "v": "ksd-v39",
+  "date": "2026-12-11",
+  "notes": [
+   "Special Deals: click a parent company to show its sibling stores (highlighted, with ▸/▾).",
+   "Special Deals: sibling stores shown as cards with weekly chips; click a store to open its full history with a Back button.",
+   "Special Deals: commitment text moved to an ⓘ popover (click to read).",
+   "Special Deals: refresh and page open reload the deal tab, so new or edited deals appear."
+  ]
+ },
+ {
   "v": "ksd-v38",
   "date": "2026-12-11",
   "notes": [

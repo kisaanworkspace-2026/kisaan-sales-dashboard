@@ -1,5 +1,5 @@
 {
- "v": "ksd-v38",
+ "v": "ksd-v39",
  "files": [
   "index.html",
   "css/app.css",
@@ -26,11 +26,9 @@
   "assets/apple-touch-icon.png"
  ],
  "notes": [
-  "Special Deals: the global date and filter bar is hidden on this page; the page has its own bar, which stays fixed while scrolling.",
-  "Special Deals: week buttons (4W, 8W, 12W, All) use the same style as the top bar.",
-  "Special Deals: clearer week labels (e.g. 23 Nov to 29 Nov), a dashed commitment line and a legend.",
-  "Special Deals: hover tooltips on every column header and card, including what \"Weeks met\" means.",
-  "Special Deals: commitment remark shown under each parent company (full text on hover).",
-  "Special Deals: \"Charge revenue\" renamed \"Revenue Generated\". Better loading message on first load."
+  "Special Deals: click a parent company to show its sibling stores (highlighted, with \u25b8/\u25be).",
+  "Special Deals: sibling stores shown as cards with weekly chips; click a store to open its full history with a Back button.",
+  "Special Deals: commitment text moved to an \u24d8 popover (click to read).",
+  "Special Deals: refresh and page open reload the deal tab, so new or edited deals appear."
  ]
 }

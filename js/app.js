@@ -22,7 +22,7 @@ const NAV = [
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v38';
+const APP_VERSION = 'ksd-v39';
 /* Shared idle nudge: glows the Refresh button, shows a label and a "●" tab-title badge.
    Keys: 'data' (sheet changed) and 'version' (new app version). Cleared with off(). */
 const Nudge = (() => {
@@ -93,6 +93,7 @@ const App = (() => {
       if (!CFG.API_URL) { show('ok', 'Demo data – nothing to refresh from a Google Sheet', false); hideT = setTimeout(() => box.hidden = true, 5000); }
       else {
         await Store.refreshAll(true);                              // Local + Interstate in one fetch
+        if (Pages.deals && Pages.deals.reload) await Pages.deals.reload().catch(() => { });   // special deals come from their own tab
         clearInterval(creep); set('Done', 100); await new Promise(r => setTimeout(r, 250));
         show('ok', `✓ Updated · ${fmtInt(Store.D.n)} rows · ${((performance.now() - t0) / 1000).toFixed(1)} s`, false); hideT = setTimeout(() => box.hidden = true, 6000);
       }
@@ -207,7 +208,9 @@ const App = (() => {
     markNav(''); document.body.classList.add('noflt'); UI.closeDrawer();
     if (!await ensureDs(ds)) return;
     if (!Pages.profile) await new Promise((ok, no) => document.head.append(h('script', { src: 'js/pages/profile.js', onload: ok, onerror: no })));
+    const from = sessionStorage.getItem('ksd_back'); sessionStorage.removeItem('ksd_back');
     UI.page = 'profile'; current = Pages.profile; Pages.profile.render($('#page'), id); window.scrollTo(0, 0);
+    if (from) $('#page').prepend(h('div', { class: 'backbar' }, h('button', { class: 'btn', type: 'button', onclick: () => { location.hash = from; } }, '← Back to ' + (from.includes('deals') ? 'Special deals' : 'previous page'))));
   }
   async function show() {
     const sm = location.hash.match(/^#\/store\/(i-)?([^/?]+)/);

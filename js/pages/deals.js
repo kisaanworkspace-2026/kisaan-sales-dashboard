@@ -1,6 +1,6 @@
 /* Page: Special Deals. Own data source (a=deals) and own date / deal / store controls. Weeks run Monday to Sunday. */
 Pages.deals = (() => {
-  let D = null, root, st = { deal: 'all', store: 'all', from: '', to: '', preset: 'all', open: {} }, err = '', t0 = 0;
+  let D = null, root, st = { deal: 'all', store: 'all', from: '', to: '', preset: 'all', open: {} }, err = '', t0 = 0, loadedAt = 0;
   const DAY = 864e5, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const toT = s => Date.parse(s + 'T00:00:00Z'), iso = t => new Date(t).toISOString().slice(0, 10);
   const monOf = s => { const dow = (new Date(toT(s)).getUTCDay() + 6) % 7; return iso(toT(s) - dow * DAY); };
@@ -15,9 +15,8 @@ Pages.deals = (() => {
     t0 = Date.now();
     let pin = ''; try { pin = localStorage.getItem('ksd_pin') || ''; } catch (e) { }
     const r = await fetch(CFG.API_URL + (CFG.API_URL.includes('?') ? '&' : '?') + 'a=deals&k=' + encodeURIComponent(pin));
-    const j = await r.json(); if (j.error) throw new Error(j.error); D = j;
-    st.from = D.deals.reduce((m, d) => (d.start && (!m || d.start < m) ? d.start : m), '') || D.lastDay;
-    st.to = D.lastDay || D.asOf;
+    const j = await r.json(); if (j.error) throw new Error(j.error); D = j; loadedAt = Date.now(); err = '';
+    if (!st.from) { st.from = D.deals.reduce((m, d) => (d.start && (!m || d.start < m) ? d.start : m), '') || D.lastDay; st.to = D.lastDay || D.asOf; }
   }
   function calc() {
     const last = D.lastDay || D.asOf, from = st.from, to = st.to;
@@ -66,6 +65,19 @@ Pages.deals = (() => {
     const legend = `<div class="legend"><span><i style="background:var(--good)"></i>All met</span><span><i style="background:var(--bad)"></i>Missed</span><span><i style="background:var(--mut)"></i>Week running</span><span><i class="dash"></i>Commitment</span></div>`;
     return `<div class="card"><div class="ch">Weekly kg bought vs commitment ${info('Bars show the kg bought each week by the deal stores. The dashed line is the commitment. Click a bar to focus on that week.')}</div><div class="cs">Click a bar to focus on that week.</div>${s}${legend}</div>`;
   }
+  function siblings(r, c) {
+    const cards = r.shown.map((id, k) => {
+      const tot = r.wk.reduce((a, x) => a + (x.active ? (x.storeKg[k] || 0) : 0), 0);
+      const share = r.kgTot ? Math.round(tot / r.kgTot * 100) : 0;
+      const chips = r.wk.map(x => {
+        const v = x.storeKg[k] || 0, ok = r.d.scope === 'each' ? v >= r.d.min : null;
+        const cls = !x.active ? 'off' : x.progress ? 'prog' : ok === null ? 'info' : ok ? 'ok' : 'bad';
+        return `<span class="chip2 ${cls}" title="${wkLabel(x.w)}: ${x.active ? Math.round(v) + ' kg' : 'not active'}">${x.active ? Math.round(v) : '–'}</span>`;
+      }).join('');
+      return `<div class="scard"><div class="sh1"><a href="#/store/${encodeURIComponent(id)}" class="slink" data-store="${esc(id)}" title="Open full store history">${esc(nm(id))} ↗</a><span class="sk">${kgF(tot)}</span></div><div class="sbar"><i style="width:${share}%"></i></div><div class="sm">${share}% of this deal · ID ${esc(id)}</div><div class="chips">${chips}</div></div>`;
+    }).join('');
+    return `<div class="sibs"><div class="sibhead">Sibling stores · ${r.shown.length} · week chips = kg bought ${r.d.scope === 'each' ? '(green = met the per-store commitment)' : ''}</div><div class="sgrid">${cards}</div></div>`;
+  }
   function table(c) {
     if (!c.rows.length) return '<div class="card">No deals match these filters.</div>';
     const head = c.weeks.map(w => `<th title="${esc(wkLabel(w))}">${dLabel(toT(w))}</th>`).join('');
@@ -75,9 +87,9 @@ Pages.deals = (() => {
         const t = !x.active ? 'Deal not active this week' : x.progress ? 'Week still running' : x.met ? 'Commitment met' : 'Commitment missed';
         return `<td class="${cls}" title="${wkLabel(x.w)}: ${t}">${x.active ? Math.round(x.shownKg) : '–'}</td>`;
       }).join('');
-      const open = st.open[r.d.i] ? `<tr class="subrow"><td colspan="${c.weeks.length + 6}"><table class="sub"><tr><th>Store</th>${head}</tr>${r.shown.map((id, k) => `<tr><td>${esc(nm(id))}</td>${r.wk.map(x => `<td>${x.active ? Math.round(x.storeKg[k] || 0) : '–'}</td>`).join('')}</tr>`).join('')}</table></td></tr>` : '';
+      const open = st.open[r.d.i] ? `<tr class="subrow"><td colspan="${c.weeks.length + 6}">${siblings(r, c)}</td></tr>` : '';
       const remark = esc(r.d.text);
-      return `<tr class="drow" data-deal="${r.d.i}"><td class="pname"><b title="${remark}">${esc(r.d.parent)}</b><div class="remark" title="${remark}">${remark}</div><div class="mut">${r.d.ids.length} store(s) · ${r.d.scope === 'each' ? 'each store' : 'all stores'}</div></td><td>${esc(r.d.product)}</td><td title="Minimum weekly kg from the Min. Quantity column">${r.d.min} kg/wk</td>${cells}<td title="Completed weeks where the commitment was reached, out of completed weeks in range">${r.scoredCount ? r.metCount + '/' + r.scoredCount : '–'}</td><td>${kgF(r.kgTot)}</td><td title="Kg × $/kg from the commitment">${usd(r.revenue)}</td></tr>${open}`;
+      return `<tr class="drow" data-deal="${r.d.i}"><td class="pname"><span class="pl ${st.open[r.d.i] ? 'on' : ''}" title="Click to show the sibling stores">${st.open[r.d.i] ? '▾' : '▸'} ${esc(r.d.parent)}</span><details class="rem"><summary title="Show the full commitment">ⓘ Commitment</summary><div>${remark}</div></details><div class="mut">${r.d.ids.length} store(s) · ${r.d.scope === 'each' ? 'each store' : 'all stores'}</div></td><td>${esc(r.d.product)}</td><td title="Minimum weekly kg from the Min. Quantity column">${r.d.min} kg/wk</td>${cells}<td title="Completed weeks where the commitment was reached, out of completed weeks in range">${r.scoredCount ? r.metCount + '/' + r.scoredCount : '–'}</td><td>${kgF(r.kgTot)}</td><td title="Kg × $/kg from the commitment">${usd(r.revenue)}</td></tr>${open}`;
     }).join('');
     return `<div class="card"><div class="ch">Weekly orders by deal ${info('Each cell is kg bought that week (Mon to Sun). Green = commitment met, red = missed, grey = week still running, – = deal not active. Click a row to see each store.')}</div><div class="cs">Click a deal row to see each store's kg. Hover a parent name to read its commitment.</div><div class="tw"><table class="dt"><tr><th>Parent company</th><th>Product</th><th>Commitment</th>${head}<th>Weeks met ${info('Completed weeks where the commitment was reached, out of completed weeks in the range. The current week is not counted.')}</th><th>Kg</th><th>Revenue Generated ${info('Kg bought × $/kg from the commitment. Not profit.')}</th></tr>${body}</table></div></div>`;
   }
@@ -102,10 +114,13 @@ Pages.deals = (() => {
       st.from = n ? iso(toT(last) - (n * 7 - 1) * DAY) : D.deals.reduce((m, d) => (d.start && (!m || d.start < m) ? d.start : m), '') || last; paint();
     });
     root.querySelectorAll('rect[data-week]').forEach(r => r.onclick = () => { st.from = r.dataset.week; st.to = iso(toT(r.dataset.week) + 6 * DAY); st.preset = 'custom'; paint(); });
-    root.querySelectorAll('.drow').forEach(r => r.onclick = () => { st.open[r.dataset.deal] = !st.open[r.dataset.deal]; paint(); });
+    root.querySelectorAll('.drow').forEach(r => r.onclick = e => { if (e.target.closest('details')) return; st.open[r.dataset.deal] = !st.open[r.dataset.deal]; paint(); });
+    root.querySelectorAll('details.rem').forEach(d => d.addEventListener('click', e => e.stopPropagation()));
+    root.querySelectorAll('.slink').forEach(a => a.onclick = () => { try { sessionStorage.setItem('ksd_back', '#/deals'); } catch (e) { } });
   }
   return {
     mount(el) { root = el; root.className = 'deals'; paint(); },
-    async update() { if (!D && !err) { try { await load(); } catch (e) { err = 'Could not load special deals: ' + e.message; } } paint(); }
+    async update() { if (!D || Date.now() - loadedAt > 30000) { try { await load(); } catch (e) { err = 'Could not load special deals: ' + e.message; } } paint(); },
+    async reload() { try { await load(); } catch (e) { err = 'Could not load special deals: ' + e.message; } paint(); }
   };
 })();
