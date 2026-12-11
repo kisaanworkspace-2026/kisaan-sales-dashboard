@@ -408,3 +408,15 @@ main:after{content:"";display:block;height:50px}
 .deals .chip2.bad{background:color-mix(in srgb,var(--bad) 28%,transparent)}
 .deals .chip2.off,.deals .chip2.prog{color:var(--mut);opacity:.7}
 .backbar{margin:0 0 12px}
+
+/* Special deals v40: plain names, table sibling view, label styles */
+.deals .pl{color:var(--ink);font-weight:600;cursor:pointer;border-bottom:1px dotted var(--mut);background:none;padding:0}
+.deals .pl.on{background:none}
+.deals .sibs{padding:10px 10px 12px;background:var(--soft);border-radius:10px;margin:4px 6px}
+.deals .sibhead{font-size:12px;color:var(--mut);margin-bottom:8px}
+.deals table.sub td.sname{text-align:left}
+.deals table.sub td.ok{background:color-mix(in srgb,var(--good) 22%,transparent)}
+.deals table.sub td.bad{background:color-mix(in srgb,var(--bad) 22%,transparent)}
+.deals table.sub td.tot{font-weight:700}
+.deals table.sub td.off,.deals table.sub td.prog{color:var(--mut)}
+.deals .slink{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--mut)}

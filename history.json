@@ -1,5 +1,15 @@
 [
  {
+  "v": "ksd-v40",
+  "date": "2026-12-11",
+  "notes": [
+   "Special Deals: the last data is shown at once on reload, then refreshed in the background (no long wait on every hard refresh).",
+   "Special Deals: sibling stores back to the weekly table view, with totals and met / missed colours.",
+   "Special Deals: parent names styled like the other pages; commitment shown as an ⓘ icon only.",
+   "Special Deals: commitment values shown above the dashed line points."
+  ]
+ },
+ {
   "v": "ksd-v39",
   "date": "2026-12-11",
   "notes": [

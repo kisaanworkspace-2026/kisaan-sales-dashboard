@@ -11,11 +11,13 @@ Pages.deals = (() => {
   const usd = v => '$' + Math.round(v).toLocaleString('en-AU');
   const nm = id => (D.names && D.names[id]) || id;
   const info = t => `<span class="tip" title="${esc(t)}">ⓘ</span>`;
+  function readCache() { try { const j = JSON.parse(localStorage.getItem('ksd_deals') || 'null'); return j && j.deals ? j : null; } catch (e) { return null; } }
   async function load() {
     t0 = Date.now();
     let pin = ''; try { pin = localStorage.getItem('ksd_pin') || ''; } catch (e) { }
     const r = await fetch(CFG.API_URL + (CFG.API_URL.includes('?') ? '&' : '?') + 'a=deals&k=' + encodeURIComponent(pin));
     const j = await r.json(); if (j.error) throw new Error(j.error); D = j; loadedAt = Date.now(); err = '';
+    try { localStorage.setItem('ksd_deals', JSON.stringify(j)); } catch (e) { }
     if (!st.from) { st.from = D.deals.reduce((m, d) => (d.start && (!m || d.start < m) ? d.start : m), '') || D.lastDay; st.to = D.lastDay || D.asOf; }
   }
   function calc() {
@@ -60,23 +62,22 @@ Pages.deals = (() => {
       s += `<text x="${px(i)}" y="${H - 24}" text-anchor="middle" font-size="11" fill="var(--ink)">${dLabel(toT(w))}</text><text x="${px(i)}" y="${H - 9}" text-anchor="middle" font-size="10" fill="var(--mut)">to ${dLabel(toT(w) + 6 * DAY)}</text>`;
     });
     if (c.weeks.length > 1) s += `<path d="${line}" fill="none" stroke="var(--c2)" stroke-width="2" stroke-dasharray="6 4"/>`;
-    c.weeks.forEach((w, i) => { s += `<circle cx="${px(i)}" cy="${py(com[i])}" r="3.5" fill="var(--c2)"><title>Commitment ${kgF(com[i])}</title></circle>`; });
+    c.weeks.forEach((w, i) => { s += `<circle cx="${px(i)}" cy="${py(com[i])}" r="3.5" fill="var(--c2)"><title>Commitment ${kgF(com[i])}</title></circle><text x="${px(i)}" y="${py(com[i]) - 8}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--c2)">${Math.round(com[i])}</text>`; });
     s += '</svg>';
     const legend = `<div class="legend"><span><i style="background:var(--good)"></i>All met</span><span><i style="background:var(--bad)"></i>Missed</span><span><i style="background:var(--mut)"></i>Week running</span><span><i class="dash"></i>Commitment</span></div>`;
     return `<div class="card"><div class="ch">Weekly kg bought vs commitment ${info('Bars show the kg bought each week by the deal stores. The dashed line is the commitment. Click a bar to focus on that week.')}</div><div class="cs">Click a bar to focus on that week.</div>${s}${legend}</div>`;
   }
   function siblings(r, c) {
-    const cards = r.shown.map((id, k) => {
+    const head = c.weeks.map(w => `<th title="${esc(wkLabel(w))}">${dLabel(toT(w))}</th>`).join('');
+    const rows = r.shown.map((id, k) => {
       const tot = r.wk.reduce((a, x) => a + (x.active ? (x.storeKg[k] || 0) : 0), 0);
-      const share = r.kgTot ? Math.round(tot / r.kgTot * 100) : 0;
-      const chips = r.wk.map(x => {
-        const v = x.storeKg[k] || 0, ok = r.d.scope === 'each' ? v >= r.d.min : null;
-        const cls = !x.active ? 'off' : x.progress ? 'prog' : ok === null ? 'info' : ok ? 'ok' : 'bad';
-        return `<span class="chip2 ${cls}" title="${wkLabel(x.w)}: ${x.active ? Math.round(v) + ' kg' : 'not active'}">${x.active ? Math.round(v) : '–'}</span>`;
+      const cells = r.wk.map(x => {
+        const v = x.storeKg[k] || 0, cls = !x.active ? 'off' : x.progress ? 'prog' : r.d.scope === 'each' ? (v >= r.d.min ? 'ok' : 'bad') : '';
+        return `<td class="${cls}" title="${wkLabel(x.w)}: ${x.active ? Math.round(v) + ' kg' : 'not active'}">${x.active ? Math.round(v) : '–'}</td>`;
       }).join('');
-      return `<div class="scard"><div class="sh1"><a href="#/store/${encodeURIComponent(id)}" class="slink" data-store="${esc(id)}" title="Open full store history">${esc(nm(id))} ↗</a><span class="sk">${kgF(tot)}</span></div><div class="sbar"><i style="width:${share}%"></i></div><div class="sm">${share}% of this deal · ID ${esc(id)}</div><div class="chips">${chips}</div></div>`;
+      return `<tr><td class="sname"><a href="#/store/${encodeURIComponent(id)}" class="slink" data-store="${esc(id)}" title="Open full store history">${esc(nm(id))}</a></td>${cells}<td class="tot">${kgF(tot)}</td></tr>`;
     }).join('');
-    return `<div class="sibs"><div class="sibhead">Sibling stores · ${r.shown.length} · week chips = kg bought ${r.d.scope === 'each' ? '(green = met the per-store commitment)' : ''}</div><div class="sgrid">${cards}</div></div>`;
+    return `<div class="sibs"><div class="sibhead">${r.shown.length} stores · ${r.d.scope === 'each' ? 'each store must reach ' + r.d.min + ' kg a week (green = met, red = missed)' : 'all stores combined must reach ' + r.d.min + ' kg a week'} · click a store to open its history</div><div class="tw"><table class="sub"><tr><th>Store</th>${head}<th>Total</th></tr>${rows}</table></div></div>`;
   }
   function table(c) {
     if (!c.rows.length) return '<div class="card">No deals match these filters.</div>';
@@ -89,7 +90,7 @@ Pages.deals = (() => {
       }).join('');
       const open = st.open[r.d.i] ? `<tr class="subrow"><td colspan="${c.weeks.length + 6}">${siblings(r, c)}</td></tr>` : '';
       const remark = esc(r.d.text);
-      return `<tr class="drow" data-deal="${r.d.i}"><td class="pname"><span class="pl ${st.open[r.d.i] ? 'on' : ''}" title="Click to show the sibling stores">${st.open[r.d.i] ? '▾' : '▸'} ${esc(r.d.parent)}</span><details class="rem"><summary title="Show the full commitment">ⓘ Commitment</summary><div>${remark}</div></details><div class="mut">${r.d.ids.length} store(s) · ${r.d.scope === 'each' ? 'each store' : 'all stores'}</div></td><td>${esc(r.d.product)}</td><td title="Minimum weekly kg from the Min. Quantity column">${r.d.min} kg/wk</td>${cells}<td title="Completed weeks where the commitment was reached, out of completed weeks in range">${r.scoredCount ? r.metCount + '/' + r.scoredCount : '–'}</td><td>${kgF(r.kgTot)}</td><td title="Kg × $/kg from the commitment">${usd(r.revenue)}</td></tr>${open}`;
+      return `<tr class="drow" data-deal="${r.d.i}"><td class="pname"><span class="pl" title="Click to show the sibling stores">${st.open[r.d.i] ? '▾ ' : '▸ '}${esc(r.d.parent)}</span><details class="rem"><summary title="Show the full commitment">ⓘ</summary><div>${remark}</div></details><div class="mut">${r.d.ids.length} store(s) · ${r.d.scope === 'each' ? 'each store' : 'all stores'}</div></td><td>${esc(r.d.product)}</td><td title="Minimum weekly kg from the Min. Quantity column">${r.d.min} kg/wk</td>${cells}<td title="Completed weeks where the commitment was reached, out of completed weeks in range">${r.scoredCount ? r.metCount + '/' + r.scoredCount : '–'}</td><td>${kgF(r.kgTot)}</td><td title="Kg × $/kg from the commitment">${usd(r.revenue)}</td></tr>${open}`;
     }).join('');
     return `<div class="card"><div class="ch">Weekly orders by deal ${info('Each cell is kg bought that week (Mon to Sun). Green = commitment met, red = missed, grey = week still running, – = deal not active. Click a row to see each store.')}</div><div class="cs">Click a deal row to see each store's kg. Hover a parent name to read its commitment.</div><div class="tw"><table class="dt"><tr><th>Parent company</th><th>Product</th><th>Commitment</th>${head}<th>Weeks met ${info('Completed weeks where the commitment was reached, out of completed weeks in the range. The current week is not counted.')}</th><th>Kg</th><th>Revenue Generated ${info('Kg bought × $/kg from the commitment. Not profit.')}</th></tr>${body}</table></div></div>`;
   }
@@ -120,7 +121,7 @@ Pages.deals = (() => {
   }
   return {
     mount(el) { root = el; root.className = 'deals'; paint(); },
-    async update() { if (!D || Date.now() - loadedAt > 30000) { try { await load(); } catch (e) { err = 'Could not load special deals: ' + e.message; } } paint(); },
+    async update() { if (!D) { const c = readCache(); if (c) { D = c; paint(); } } if (!D || Date.now() - loadedAt > 30000) { try { await load(); } catch (e) { if (!D) err = 'Could not load special deals: ' + e.message; } } paint(); },
     async reload() { try { await load(); } catch (e) { err = 'Could not load special deals: ' + e.message; } paint(); }
   };
 })();

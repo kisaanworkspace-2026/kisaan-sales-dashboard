@@ -1,4 +1,4 @@
-- Special Deals: click a parent company to show its sibling stores (highlighted, with ▸/▾).
-- Special Deals: sibling stores shown as cards with weekly chips; click a store to open its full history with a Back button.
-- Special Deals: commitment text moved to an ⓘ popover (click to read).
-- Special Deals: refresh and page open reload the deal tab, so new or edited deals appear.
+- Special Deals: the last data is shown at once on reload, then refreshed in the background (no long wait on every hard refresh).
+- Special Deals: sibling stores back to the weekly table view, with totals and met / missed colours.
+- Special Deals: parent names styled like the other pages; commitment shown as an ⓘ icon only.
+- Special Deals: commitment values shown above the dashed line points.
