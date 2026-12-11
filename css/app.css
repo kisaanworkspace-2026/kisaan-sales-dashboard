@@ -354,3 +354,21 @@ main:after{content:"";display:block;height:50px}
 .logo{width:46px;height:46px}
 .sblogo{width:130px;height:auto}
 .rail .sblogo{width:40px;height:auto}
+
+/* Special Deals page */
+.deals .dfilt{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:14px}
+.deals .dfilt label{display:grid;gap:4px;font-size:12px;color:var(--mut)}
+.deals select,.deals input[type=date]{height:32px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:0 8px;min-width:170px}
+.deals .dpre button{height:32px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:0 10px;cursor:pointer;margin-right:4px}
+.deals .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.deals .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.deals .kl{font-size:12px;color:var(--mut)}.deals .kv{font-size:20px;font-weight:700}.deals .ks{font-size:11px;color:var(--mut)}
+.deals .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.deals .ch{font-weight:700}.deals .cs{font-size:12px;color:var(--mut);margin:2px 0 10px}
+.deals .tw{overflow:auto}.deals table.dt,.deals table.sub{border-collapse:collapse;width:100%;font-size:12.5px}
+.deals table th,.deals table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+.deals table td:first-child,.deals table td:nth-child(2),.deals table th:first-child,.deals table th:nth-child(2){text-align:left}
+.deals .drow{cursor:pointer}.deals .mut{color:var(--mut);font-size:11px}
+.deals td.ok{background:color-mix(in srgb,var(--good) 22%,transparent)}
+.deals td.bad{background:color-mix(in srgb,var(--bad) 22%,transparent)}
+.deals td.prog{color:var(--mut)}.deals td.off{color:var(--mut);opacity:.6}

@@ -1,5 +1,5 @@
 {
- "v": "ksd-v36",
+ "v": "ksd-v37",
  "files": [
   "index.html",
   "css/app.css",
@@ -26,6 +26,9 @@
   "assets/apple-touch-icon.png"
  ],
  "notes": [
-  "Logo: new Kisaan logo with its white background made transparent, shown without any box or border (header, sidebar and collapsed sidebar)."
+  "New page: Special Deals (Local Sales). Weekly kg per deal and store, Monday\u2013Sunday weeks, met / missed colours.",
+  "Filters for parent company, store, date range and 4 / 8 / 12 week presets.",
+  "Weekly chart: kg vs commitment. Click a bar to see that week.",
+  "Click a deal to see each store's weekly kg. Charge revenue = kg \u00d7 $/kg from the commitment."
  ]
 }
