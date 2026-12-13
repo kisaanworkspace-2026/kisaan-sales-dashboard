@@ -1,6 +1,6 @@
 /* Page: Special Deals. Own data source (a=deals) and own date / deal / store controls. Weeks run Monday to Sunday. */
 Pages.deals = (() => {
-  let D = null, root, st = { deal: 'all', store: 'all', from: '', to: '', preset: 'all', open: {} }, err = '', t0 = 0, loadedAt = 0;
+  let D = null, root, st = { deal: 'all', store: 'all', from: '', to: '', preset: 'all', open: {} }, err = '';
   const DAY = 864e5, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const toT = s => Date.parse(s + 'T00:00:00Z'), iso = t => new Date(t).toISOString().slice(0, 10);
   const monOf = s => { const dow = (new Date(toT(s)).getUTCDay() + 6) % 7; return iso(toT(s) - dow * DAY); };
@@ -11,14 +11,11 @@ Pages.deals = (() => {
   const usd = v => '$' + Math.round(v).toLocaleString('en-AU');
   const nm = id => (D.names && D.names[id]) || id;
   const info = t => `<span class="tip" title="${esc(t)}">ⓘ</span>`;
-  function readCache() { try { const j = JSON.parse(localStorage.getItem('ksd_deals') || 'null'); return j && j.deals ? j : null; } catch (e) { return null; } }
-  async function load() {
-    t0 = Date.now();
-    let pin = ''; try { pin = localStorage.getItem('ksd_pin') || ''; } catch (e) { }
-    const r = await fetch(CFG.API_URL + (CFG.API_URL.includes('?') ? '&' : '?') + 'a=deals&k=' + encodeURIComponent(pin));
-    const j = await r.json(); if (j.error) throw new Error(j.error); D = j; loadedAt = Date.now(); err = '';
-    try { localStorage.setItem('ksd_deals', JSON.stringify(j)); } catch (e) { }
-    if (!st.from) { st.from = D.deals.reduce((m, d) => (d.start && (!m || d.start < m) ? d.start : m), '') || D.lastDay; st.to = D.lastDay || D.asOf; }
+  /* The deal data comes from the same single load as the sales data (Store.deals). No separate request. */
+  function current() {
+    D = Store.deals || { deals: [], rows: [], names: {}, lastDay: '', asOf: '' };
+    if (!st.from) { st.from = D.deals.reduce((m, d) => (d.start && (!m || d.start < m) ? d.start : m), '') || D.lastDay || D.asOf; st.to = D.lastDay || D.asOf; }
+    return D;
   }
   function calc() {
     const last = D.lastDay || D.asOf, from = st.from, to = st.to;
@@ -121,7 +118,7 @@ Pages.deals = (() => {
   }
   return {
     mount(el) { root = el; root.className = 'deals'; paint(); },
-    async update() { if (!D) { const c = readCache(); if (c) { D = c; paint(); } } if (!D || Date.now() - loadedAt > 30000) { try { await load(); } catch (e) { if (!D) err = 'Could not load special deals: ' + e.message; } } paint(); },
-    async reload() { try { await load(); } catch (e) { err = 'Could not load special deals: ' + e.message; } paint(); }
+    async update() { current(); paint(); },
+    async reload() { current(); paint(); }
   };
 })();

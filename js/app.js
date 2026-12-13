@@ -22,7 +22,7 @@ const NAV = [
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v40';
+const APP_VERSION = 'ksd-v41';
 /* Shared idle nudge: glows the Refresh button, shows a label and a "●" tab-title badge.
    Keys: 'data' (sheet changed) and 'version' (new app version). Cleared with off(). */
 const Nudge = (() => {
@@ -92,8 +92,7 @@ const App = (() => {
     try {
       if (!CFG.API_URL) { show('ok', 'Demo data – nothing to refresh from a Google Sheet', false); hideT = setTimeout(() => box.hidden = true, 5000); }
       else {
-        await Store.refreshAll(true);                              // Local + Interstate in one fetch
-        if (Pages.deals && Pages.deals.reload) await Pages.deals.reload().catch(() => { });   // special deals come from their own tab
+        await Store.refresh(true);                                 // every dataset (Local, Interstate, Special deals) in one request
         clearInterval(creep); set('Done', 100); await new Promise(r => setTimeout(r, 250));
         show('ok', `✓ Updated · ${fmtInt(Store.D.n)} rows · ${((performance.now() - t0) / 1000).toFixed(1)} s`, false); hideT = setTimeout(() => box.hidden = true, 6000);
       }
@@ -252,7 +251,7 @@ const App = (() => {
         Store.onProgress = null; clearInterval(splashCreep);
       } catch (e) { splash.querySelector('p').textContent = 'Could not load data: ' + e.message + '. If this keeps happening check API_URL in js/config.js and that the Web App is deployed.'; console.error(e); return; }
       buildNav(); initShell(); buildFilters(); statusEl = $('#status'); status();
-      Store.loadSet('interstate').then(() => status()).catch(() => { });     // header totals need both datasets (loads in background)
+      Store.onNewData(() => Nudge.on('data'));                              // a background version check found a change
       F.onChange(rerender);
       Store.onData((D, first) => { mounted = {}; Nudge.off('data'); buildFilters(); status(); show(); toast('Data updated'); });
       window.addEventListener('hashchange', show);

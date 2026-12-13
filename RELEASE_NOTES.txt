@@ -1,4 +1,4 @@
-- Special Deals: the last data is shown at once on reload, then refreshed in the background (no long wait on every hard refresh).
-- Special Deals: sibling stores back to the weekly table view, with totals and met / missed colours.
-- Special Deals: parent names styled like the other pages; commitment shown as an ⓘ icon only.
-- Special Deals: commitment values shown above the dashed line points.
+- Data: one request loads every dataset (Local, Interstate and Special deals) together. No more separate refresh per tab.
+- Data: one version check covers all tabs. "New data is available" appears when any tab changes; the Refresh button applies it.
+- Speed: the last data is kept on this device, so the dashboard opens at once; the server cache serves unchanged sheets without reading the tabs again.
+- Special deals no longer get stuck on "Reading the sales sheet…" after a refresh.
