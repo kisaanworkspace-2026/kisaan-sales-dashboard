@@ -1,5 +1,13 @@
 [
  {
+  "v": "ksd-v43",
+  "date": "2026-12-16",
+  "notes": [
+   "Products: \"Days since last sale\" and \"Last sold\" now follow the selected dates (counted to the end date).",
+   "Store profile: \"Last order\", \"Days since\" and \"First order\" now follow the selected dates."
+  ]
+ },
+ {
   "v": "ksd-v42",
   "date": "2026-12-16",
   "notes": [

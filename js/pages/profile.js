@@ -27,7 +27,8 @@ Pages.profile = (() => {
       const w = (d + 3) % 7; S.dow.rev[w] += t; S.dow.ord[w]++;
     }
     S.n = S.ords.length; if (!S.n) return S;
-    S.first = D.oDay[S.ords[0]]; S.lastDay = D.oDay[S.ords[S.n - 1]]; S.since = D.maxDay - S.lastDay;
+    const TO = F.range().to; let lk = -1; for (const k of S.ords) if (D.oDay[k] <= TO) lk = k;   // last order on or before the end of the selected dates
+    S.first = D.oDay[S.ords[0]]; S.lastDay = lk >= 0 ? D.oDay[lk] : D.oDay[S.ords[S.n - 1]]; S.since = TO - S.lastDay; S.toDay = TO;
     S.aov = S.rev / S.n; S.gap = S.n > 1 ? (S.lastDay - S.first) / (S.n - 1) : null;
     const C = classOf(D); S.isB2B = !!C.cls[c]; S.classTotal = S.isB2B ? C.tb : C.tc; S.share = S.classTotal ? S.rev / S.classTotal : 0;
     S.city = D.oCity[S.ords[S.n - 1]];
@@ -55,7 +56,7 @@ Pages.profile = (() => {
     if (!S.n) { host.replaceChildren(h('div', { class: 'grid' }, head, UI.card('No orders', h('div', { class: 'empty' }, 'This customer has no orders in the Sheet.'), { span: 12 }))); return; }
     const money = money0;
     const kpis = h('div', { class: 'kpis k5' }, kv('Revenue', money(S.rev), 'whole history'), kv('Orders', fmtInt(S.n), 'order id + delivery date'), kv('Units', fmtInt(S.units), (S.units / S.n).toFixed(1) + ' per order'), kv('Avg order value', money(S.aov), 'revenue / orders'), kv('Avg days between orders', S.gap == null ? '—' : S.gap.toFixed(1) + ' days', S.n > 1 ? 'orders every ~' + Math.max(1, Math.round(S.gap)) + ' days' : 'needs 2+ orders'),
-      kv('First order', dLong(S.first), D.maxDay - S.first + ' days ago'), kv('Last order', dLong(S.lastDay), S.since + ' days ago'), kv('Days since last order', fmtInt(S.since), S.gap != null && S.since > Math.max(2 * S.gap, S.gap + 7) ? 'longer than usual' : 'normal rhythm'), kv('Share of revenue', pct(S.share, 2), 'of all ' + (S.isB2B ? 'B2B stores' : 'other customers')));
+      kv('First order', dLong(S.first), S.toDay - S.first + ' days before end date'), kv('Last order', dLong(S.lastDay), S.since + ' days ago'), kv('Days since last order', fmtInt(S.since), S.gap != null && S.since > Math.max(2 * S.gap, S.gap + 7) ? 'longer than usual' : 'normal rhythm'), kv('Share of revenue', pct(S.share, 2), 'of all ' + (S.isB2B ? 'B2B stores' : 'other customers')));
     // trend with switch
     let unit = store.get('ptrend', 'week');
     els.trend = h('div'); els.seg = h('div', { class: 'seg' }, ['day', 'week', 'month', 'year'].map(u => h('button', { type: 'button', 'data-u': u, onclick: () => { unit = u; store.set('ptrend', u); drawTrend(); } }, u[0].toUpperCase() + u.slice(1))));
@@ -85,7 +86,7 @@ Pages.profile = (() => {
       { label: 'Product', get: x => D.dict.prod[x.p], cls: () => 'strong' }, { label: 'Units', align: 'r', get: x => fmtInt(x.units), val: x => x.units },
       { label: 'Share of units', align: 'r', get: x => pct(x.share, 1), val: x => x.share, csv: x => x.share.toFixed(4) }, { label: 'Orders with it', align: 'r', get: x => fmtInt(x.ords), val: x => x.ords },
       { label: '% of orders', align: 'r', get: x => pct(x.opo, 0), val: x => x.opo, csv: x => x.opo.toFixed(3) }, { label: 'Avg units / order', align: 'r', get: x => (x.units / x.ords).toFixed(1), val: x => x.units / x.ords },
-      { label: 'Last ordered', get: x => dLong(x.last), val: x => x.last, csv: x => dISO(x.last) }, { label: 'Days since', align: 'r', get: x => D.maxDay - x.last, val: x => D.maxDay - x.last },
+      { label: 'Last ordered', get: x => dLong(x.last), val: x => x.last, csv: x => dISO(x.last) }, { label: 'Days since', align: 'r', get: x => F.range().to - x.last, val: x => F.range().to - x.last },
       { label: 'Trend (selected dates vs same days before)', get: arrow, val: x => x.u0 ? x.u1 / x.u0 : x.u1 ? 99 : 0, csv: x => x.u0 ? (x.u1 / x.u0 - 1).toFixed(3) : '' }] });
     els.mtx = h('div'); matrix(S, D, P, els.mtx);
     host.replaceChildren(h('div', { class: 'grid' }, head), kpis, h('div', { class: 'grid' },

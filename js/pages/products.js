@@ -2,6 +2,8 @@
 Pages.products = (() => {
   let els = {}, last = null, mm = store.get('pmat', 'u'), mpage = 0; const MP = 20;   // matrix: 20 products per page
   const grpN = D => D.hasST ? D.stAll : D.dict.type, grpOf = (D, i) => D.hasST ? D.cST[D.cust[i]] : D.type[i];
+  /** last sale of each product on or before the end of the selected dates (-1 = none) */
+  const plastTo = (D, to) => { if (D._pt && D._pt.to === to) return D._pt.a; const a = new Int32Array(D.dict.prod.length).fill(-1); for (let i = 0; i < D.n; i++) if (D.day[i] <= to && D.day[i] > a[D.prod[i]]) a[D.prod[i]] = D.day[i]; D._pt = { to, a }; return a; };
   const plast = D => D._plast || (D._plast = (() => { const a = new Int32Array(D.dict.prod.length).fill(-1); for (let i = 0; i < D.n; i++) if (D.day[i] > a[D.prod[i]]) a[D.prod[i]] = D.day[i]; return a; })());
   function compute(from, to, slot) {
     const D = Store.D, np = D.dict.prod.length, nc = D.custName.length, nt = D.dict.type.length, nd = to - from + 1, sel = F.mask(from, to, slot), ng = grpN(D).length;
@@ -108,8 +110,8 @@ Pages.products = (() => {
     els.mtbl = h('div', { class: 'scrollx' }); els.mpager = h('div', { class: 'mpager' }); els.mnote = h('div', { class: 'kv-hint', style: { fontSize: '12px', margin: '8px 0 0' } }); els.zn = h('span');
     els.zero = UI.table({ pageSize: 10, rows: [], onRow: openProduct, csvName: 'not-sold-in-period.csv', search: { placeholder: 'Search product…', text: p => D.dict.prod[p].toLowerCase() }, cols: [
       { label: 'Product', get: p => D.dict.prod[p], cls: () => 'strong' },
-      { label: 'Last sold (all time)', get: p => plast(D)[p] < 0 ? 'never' : dLong(plast(D)[p]), val: p => plast(D)[p], csv: p => plast(D)[p] < 0 ? '' : dLong(plast(D)[p]) },
-      { label: 'Days since last sale', align: 'r', get: p => plast(D)[p] < 0 ? '—' : fmtInt(D.maxDay - plast(D)[p]), val: p => plast(D)[p] < 0 ? -1 : D.maxDay - plast(D)[p], csv: p => plast(D)[p] < 0 ? '' : D.maxDay - plast(D)[p] }] });
+      { label: 'Last sold (to end date)', get: p => plastTo(D, F.range().to)[p] < 0 ? 'never' : dLong(plastTo(D, F.range().to)[p]), val: p => plastTo(D, F.range().to)[p], csv: p => plastTo(D, F.range().to)[p] < 0 ? '' : dLong(plastTo(D, F.range().to)[p]) },
+      { label: 'Days since last sale', align: 'r', get: p => plastTo(D, F.range().to)[p] < 0 ? '—' : fmtInt(F.range().to - plastTo(D, F.range().to)[p]), val: p => plastTo(D, F.range().to)[p] < 0 ? -1 : F.range().to - plastTo(D, F.range().to)[p], csv: p => plastTo(D, F.range().to)[p] < 0 ? '' : F.range().to - plastTo(D, F.range().to)[p] }] });
     els.zeroCard = UI.card('Not sold in period', els.zero, { span: 12, sub: 'Products in the data with no units in the selected dates', tools: els.zn });
     root.replaceChildren(h('div', { class: 'pagehead' }, h('h2', null, 'Products'), els.sub), els.kpis,
       h('div', { class: 'grid' },
