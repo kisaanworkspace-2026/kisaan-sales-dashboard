@@ -1,5 +1,17 @@
 [
  {
+  "v": "ksd-v42",
+  "date": "2026-12-16",
+  "notes": [
+   "Month picker in the top bar: choose a calendar month and the dates jump to its first to last day.",
+   "B2B stores: \"New\" now means the first B2B order falls in the selected dates (no fixed 60 days).",
+   "B2B stores and customers: \"Not ordering\" and \"inactive\" are counted up to the end of the selected dates.",
+   "Orders per customer: clearer explanation of what each bar shows.",
+   "Refresh progress keeps moving and shows the seconds elapsed.",
+   "Footer shows the version number."
+  ]
+ },
+ {
   "v": "ksd-v41",
   "date": "2026-12-13",
   "notes": [

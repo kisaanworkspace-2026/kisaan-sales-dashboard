@@ -27,16 +27,16 @@ Pages.customers = (() => {
   let H = null;
   function hist() {
     const D = Store.D; if (H && H.D === D && H.gen === F.gen) return H;
-    const sel = F.mask(D.minDay, D.maxDay, 0), n = nc(), ord = new Int32Array(n), rev = new Float64Array(n), first = new Float64Array(n).fill(1e9), last = new Float64Array(n).fill(-1e9), seen = new Uint8Array(D.nOrders);
+    const to = F.range().to, sel = F.mask(D.minDay, D.maxDay, 0), n = nc(), lastTo = new Float64Array(n).fill(-1e9), ord = new Int32Array(n), rev = new Float64Array(n), first = new Float64Array(n).fill(1e9), last = new Float64Array(n).fill(-1e9), seen = new Uint8Array(D.nOrders);
     for (let i = 0; i < D.n; i++) {
       if (!sel[i]) continue; const k = D.oi[i]; if (seen[k]) continue; seen[k] = 1;
-      const c = D.oCust[k]; ord[c]++; rev[c] += D.oTotal[k]; if (D.oDay[k] > last[c]) last[c] = D.oDay[k]; if (D.oDay[k] < first[c]) first[c] = D.oDay[k];
+      const c = D.oCust[k]; ord[c]++; rev[c] += D.oTotal[k]; if (D.oDay[k] > last[c]) last[c] = D.oDay[k]; if (D.oDay[k] < first[c]) first[c] = D.oDay[k]; if (D.oDay[k] <= to && D.oDay[k] > lastTo[c]) lastTo[c] = D.oDay[k];
     }
-    return H = { D, gen: F.gen, ord, rev, first, last };
+    return H = { D, gen: F.gen, ord, rev, first, last, lastTo };
   }
   function risk() {
-    const D = Store.D, Hh = hist(), out = [], lim = D.maxDay - gap, q = F.st.q.trim().toLowerCase();
-    for (let c = 0; c < nc(); c++) if (Hh.ord[c] >= 2 && Hh.last[c] < lim && (!q || D.custSearch[c].includes(q))) out.push(c);
+    const D = Store.D, Hh = hist(), out = [], lim = F.range().to - gap, q = F.st.q.trim().toLowerCase();
+    for (let c = 0; c < nc(); c++) if (Hh.ord[c] >= 2 && Hh.lastTo[c] > -1e9 && Hh.lastTo[c] < lim && (!q || D.custSearch[c].includes(q))) out.push(c);
     return out.sort((a, b) => Hh.rev[b] - Hh.rev[a]);
   }
   function openCustomer(c) {
@@ -69,7 +69,7 @@ Pages.customers = (() => {
     els.seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.g === gap));
   }
   function mount(root) {
-    const D = Store.D, age = c => D.maxDay - hist().last[c];
+    const D = Store.D, age = c => F.range().to - hist().lastTo[c];
     const sr = { placeholder: 'Search customer…', text: c => D.custSearch[c] };
     els.sub = h('span'); els.kpis = h('div', { class: 'kpis k5' }); els.trend = h('div'); els.mix = h('div'); els.freq = h('div');
     els.seg = h('div', { class: 'seg' }, [14, 30, 60, 90].map(g => h('button', { type: 'button', 'data-g': g, onclick: () => { gap = g; store.set('riskgap', g); update(); } }, g + 'd')));
@@ -88,7 +88,7 @@ Pages.customers = (() => {
     root.replaceChildren(h('div', { class: 'pagehead' }, h('h2', null, 'Customers'), els.sub), els.kpis, h('div', { class: 'grid' },
       UI.card('New vs active customers', els.trend, { span: 8, sub: 'Line = new customers · bars = active customers per period' }),
       UI.card('Revenue: new vs returning', els.mix, { span: 4 }),
-      UI.card('Orders per customer', els.freq, { span: 4, sub: 'Active customers by number of orders in period' }),
+      UI.card('Orders per customer', els.freq, { span: 4, sub: 'Each bar = customers who placed that many orders in the selected dates (label = number of customers)' }),
       UI.card('Inactive customers (at risk)', els.risk, { span: 8, sub: 'Ordered 2+ times ever, none lately · all-time data · click for history', tools: els.seg }),
       UI.card('All active customers', els.tbl, { span: 12, sub: 'Click a row for order history and favourite products' })));
   }

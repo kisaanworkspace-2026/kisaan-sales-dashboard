@@ -22,7 +22,7 @@ const NAV = [
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v41';
+const APP_VERSION = 'ksd-v42';
 /* Shared idle nudge: glows the Refresh button, shows a label and a "●" tab-title badge.
    Keys: 'data' (sheet changed) and 'version' (new app version). Cleared with off(). */
 const Nudge = (() => {
@@ -88,7 +88,7 @@ const App = (() => {
     const b = $('#refresh'), box = $('#rbox'), set = (t, p) => { $('#rlabel').textContent = t; $('#rpct').textContent = p == null ? '' : Math.round(p) + '%'; $('#rbar').style.width = (p || 0) + '%'; };
     const show = (cls, label, pctVis, retry) => { clearTimeout(hideT); box.hidden = false; box.className = 'rbox ' + cls; $('#rbarw').style.display = pctVis ? '' : 'none'; $('#rpct').style.display = pctVis ? '' : 'none'; $('#rretry').hidden = !retry; $('#rclose').hidden = pctVis; $('#rlabel').textContent = label; };
     refreshing = true; b.disabled = true; b.classList.add('spin'); b.setAttribute('aria-busy', 'true'); const t0 = performance.now(); show('run', 'Checking…', true); set('Checking…', 3);
-    Store.onProgress = (t, p) => { clearInterval(creep); set(t, p); if (p === 10) { let v = 10; creep = setInterval(() => { v = Math.min(58, v + (58 - v) * .06); set(t, v); }, 250); } };   // server time is unknown: creep towards 58% while waiting
+    Store.onProgress = (t, p) => { clearInterval(creep); set(t, p); if (p === 10) { let v = 10; creep = setInterval(() => { v = Math.min(88, v + (88 - v) * .025); set(t + ' · ' + Math.round((performance.now() - t0) / 1000) + ' s', v); }, 250); } };   // server time is unknown: creep towards 58% while waiting
     try {
       if (!CFG.API_URL) { show('ok', 'Demo data – nothing to refresh from a Google Sheet', false); hideT = setTimeout(() => box.hidden = true, 5000); }
       else {
@@ -114,7 +114,9 @@ const App = (() => {
     const preset = (id, t) => h('button', { type: 'button', 'data-p': id, onclick: () => F.set({ preset: id }) }, t);
     const dFrom = h('input', { type: 'date', onchange: e => { const v = isoDay(e.target.value); if (!isNaN(v)) F.set({ preset: 'custom', from: v, to: Math.max(v, F.range().to) }); } });
     const dTo = h('input', { type: 'date', onchange: e => { const v = isoDay(e.target.value); if (!isNaN(v)) F.set({ preset: 'custom', to: v, from: Math.min(v, F.range().from) }); } });
-    dateBar = h('div', { class: 'datebar' }, h('div', { class: 'seg' }, preset('7d', '7D'), preset('30d', '30D'), preset('90d', '90D'), preset('mtd', 'MTD'), preset('all', 'All')), dFrom, h('span', null, '→'), dTo);
+    const mSel = h('select', { class: 'mselect', title: 'Pick a calendar month', onchange: e => { const a = +e.target.value; if (!a) return; const d = new Date(a * 864e5), b = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0) / 864e5; F.set({ preset: 'custom', from: Math.max(a, Store.D.minDay), to: Math.min(b, Store.D.maxDay) }); e.target.value = '0'; } }, h('option', { value: 0 }, 'Month…'));
+    { const s0 = new Date(Store.D.minDay * 864e5), e0 = Store.D.maxDay; for (let y = s0.getUTCFullYear(), m = s0.getUTCMonth(); Date.UTC(y, m, 1) / 864e5 <= e0; m++) { if (m > 11) { m = 0; y++; } mSel.append(h('option', { value: Date.UTC(y, m, 1) / 864e5 }, new Date(Date.UTC(y, m, 1)).toLocaleString('en-AU', { month: 'short', year: 'numeric', timeZone: 'UTC' }))); } }
+    dateBar = h('div', { class: 'datebar' }, h('div', { class: 'seg' }, preset('7d', '7D'), preset('30d', '30D'), preset('90d', '90D'), preset('mtd', 'MTD'), preset('all', 'All')), mSel, dFrom, h('span', null, '→'), dTo);
     dateBar._in = [dFrom, dTo]; dateBar._avail = h('span', { class: 'avail' }); dateBar.append(dateBar._avail);
     const sl = (label, key, list, fmt) => UI.slicer({ label, selected: S[key], options: list.map((v, i) => ({ value: key === 'dows' ? i : v, label: fmt ? fmt(v) : v })).sort((a, b) => key === 'dows' ? a.value - b.value : a.label.localeCompare(b.label)), onToggle: v => F.toggle(key, v), onClear: () => { S[key].clear(); F.changed(); } });
     slicers = [sl('Order type', 'types', D.dict.type, t => t.toUpperCase()), sl('Product', 'prods', D.dict.prod), sl('City', 'cities', D.dict.city, c => c || '(unknown)'), ...(D.hasST ? [sl('Store type', 'stypes', D.stAll)] : []), ...(F.regionList().length ? [sl('Region', 'regions', F.regionList())] : []), sl('Weekday', 'dows', DOW)];
@@ -257,6 +259,7 @@ const App = (() => {
       window.addEventListener('hashchange', show);
       $('#refresh').addEventListener('click', doRefresh);
       $('#whatsnew').addEventListener('click', e => { e.preventDefault(); openWhatsNew(); });
+      $('#fver').textContent = APP_VERSION;
       $('#theme').addEventListener('click', () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store.set('theme', t); });
       $('#print').addEventListener('click', () => window.print());
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });

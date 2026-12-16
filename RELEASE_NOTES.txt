@@ -1,4 +1,6 @@
-- Data: one request loads every dataset (Local, Interstate and Special deals) together. No more separate refresh per tab.
-- Data: one version check covers all tabs. "New data is available" appears when any tab changes; the Refresh button applies it.
-- Speed: the last data is kept on this device, so the dashboard opens at once; the server cache serves unchanged sheets without reading the tabs again.
-- Special deals no longer get stuck on "Reading the sales sheet…" after a refresh.
+- Month picker in the top bar: choose a calendar month and the dates jump to its first to last day.
+- B2B stores: "New" now means the first B2B order falls in the selected dates (no fixed 60 days).
+- B2B stores and customers: "Not ordering" and "inactive" are counted up to the end of the selected dates.
+- Orders per customer: clearer explanation of what each bar shows.
+- Refresh progress keeps moving and shows the seconds elapsed.
+- Footer shows the version number.

@@ -4,6 +4,9 @@
 Pages.stores = (() => {
   const NEW_DAYS = 60;
   let els = {}, last = null, statusF = store.get('storestatus', 'period'), lapseGap = store.get('lapse', 45), maxItems = store.get('maxitems', 4);
+  let curTo = 0;                                                  // end of the selected dates (days since the lapse rules are measured)
+  /** last B2B order per store on or before day `to` (-1e9 = none). Uses the store grouping, so sibling accounts count as one store. */
+  function lastToDay(D, to, GR) { const lt = new Float64Array(GR.n).fill(-1e9); for (let k = 0; k < D.nOrders; k++) { const d = D.oDay[k]; if (d > to) continue; const c = GR.g[D.oCust[k]]; if (GR.b2b[c] && d > lt[c]) lt[c] = d; } return lt; }
   const b2b = D => D._b2b || (D._b2b = D.dict.type.map(t => t.toLowerCase() === 'b2b'));
   const typeName = (D, c) => D.hasST ? groups(D).tname[c] : '';
   /* ---- Compare stores (Phase 18): 2 to 7 stores side by side, same numbers as the store profile ---- */
@@ -207,15 +210,17 @@ Pages.stores = (() => {
     els.sub.textContent = `${dLong(from)} – ${dLong(to)}` + (F.isActive() ? ' · filtered' : '');
     const GR = groups(D), qq = F.st.q.trim().toLowerCase(), pass = g => (!F.st.stypes.size || F.st.stypes.has(GR.tname[g])) && (!qq || GR.search[g].includes(qq));
     const base = A.lapsedAll.filter(e => pass(e.c) && !D.custSold[e.c]);      // sold stores are not in not-ordering alerts                                   // store-level filters only (store type, customer search)
-    const lapsed = base.filter(e => D.maxDay - e.last >= lapseGap).sort((a, b) => b.rev - a.rev);
     const newCut = A.cut, kp = (o, tip, fn) => { const k = UI.kpi(o); k.classList.add('clickable'); k.title = tip; k.onclick = fn; return k; };
     const goList = st => { statusF = st; store.set('storestatus', st); update(); els.listCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); els.listCard.classList.remove('flash'); void els.listCard.offsetWidth; els.listCard.classList.add('flash'); };
-    const status = e => D.maxDay - e.last >= lapseGap ? 'Not ordering' : bf[e.c] >= newCut ? 'New' : 'Active';
+    const lt = lastToDay(D, to, GR), isNew = c => bf[c] < 1e9 && bf[c] >= Math.max(newCut, from) && bf[c] <= to, notOrd = c => lt[c] > -1e9 && to - lt[c] >= lapseGap;
+    curTo = to; base.forEach(e => { e.lt = lt[e.c]; });
+    const status = e => notOrd(e.c) ? 'Not ordering' : isNew(e.c) ? 'New' : 'Active';
+    const lapsed = base.filter(e => notOrd(e.c)).sort((a, b) => b.rev - a.rev);
     const rowsAll = base.map(e => ({ e, c: e.c, st: status(e), po: A.ord[e.c], pr: A.rev[e.c] }));
-    const rowsList = rowsAll.filter(x => statusF === 'all' ? true : statusF === 'period' ? x.po > 0 : statusF === 'new' ? bf[x.c] >= newCut && x.po > 0 : x.st === 'Not ordering').sort((a, b) => b.pr - a.pr || b.e.rev - a.e.rev);
+    const rowsList = rowsAll.filter(x => statusF === 'all' ? true : statusF === 'period' ? x.po > 0 : statusF === 'new' ? isNew(x.c) && x.po > 0 : x.st === 'Not ordering').sort((a, b) => b.pr - a.pr || b.e.rev - a.e.rev);
     els.list.update(rowsList);
     [...els.statusSeg.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.v === statusF));
-    els.listSub.textContent = { period: 'Stores that placed at least one B2B order in the selected period', new: 'Stores whose first B2B order is in the selected dates (new from ' + dLong(newFromDay(Store.D)) + ')', lapsed: 'Stores with no order for ' + lapseGap + '+ days (any order type, whole history)', all: 'Every B2B store in the Sheet, including stores with no order in the period' }[statusF] + ' · ' + fmtInt(rowsList.length) + ' stores';
+    els.listSub.textContent = { period: 'Stores that placed at least one B2B order in the selected period', new: 'Stores whose first B2B order is in the selected dates (new from ' + dLong(newFromDay(Store.D)) + ')', lapsed: 'Stores with no B2B order for ' + lapseGap + '+ days, counted up to the end of the selected dates', all: 'Every B2B store in the Sheet, including stores with no order in the period' }[statusF] + ' · ' + fmtInt(rowsList.length) + ' stores';
     els.kpis.replaceChildren(
       kp({ label: 'Total B2B stores', value: fmtInt(A.stores.length), hint: 'ordered in period' }, 'Click to list the stores that ordered in this period', () => goList('period')),
       kp({ label: 'Total revenue', value: money0(A.total), hint: 'new + existing stores' }, 'Click to list these stores sorted by revenue', () => goList('period')),
@@ -259,8 +264,8 @@ Pages.stores = (() => {
     const badge = x => h('span', { class: 'sbadge ' + (x.st === 'Not ordering' ? 'bad' : x.st === 'New' ? 'new' : 'ok') }, x.st), dY = d => dShort(d) + ' ' + dt(d).getUTCFullYear();
     els.list = UI.table({ pageSize: 25, rows: [], onRow: x => openLapsed(x.e), csvName: 'b2b-stores.csv', search: { placeholder: 'Search store or phone…', text: x => groups(D).search[x.c] }, cols: [
       { label: 'Store', get: x => UI.storeLink(x.c), val: x => groups(D).label[x.c], csv: x => groups(D).label[x.c], cls: () => 'strong', val: x => groups(D).label[x.c] }, ...(D.hasST ? [{ label: 'Type', get: x => T(x.c), val: x => T(x.c) }] : []), { label: 'City', get: x => D.dict.city[x.e.city], val: x => D.dict.city[x.e.city] },
-      { label: 'First order', get: x => dY(x.e.first), val: x => x.e.first, csv: x => dISO(x.e.first) }, { label: 'Last order', get: x => dY(x.e.last), val: x => x.e.last, csv: x => dISO(x.e.last) },
-      { label: 'Days since', align: 'r', get: x => D.maxDay - x.e.last, val: x => D.maxDay - x.e.last },
+      { label: 'First order', get: x => dY(x.e.first), val: x => x.e.first, csv: x => dISO(x.e.first) }, { label: 'Last order (to end date)', get: x => dY(x.e.lt), val: x => x.e.lt, csv: x => dISO(x.e.lt) },
+      { label: 'Days since', align: 'r', get: x => curTo - x.e.lt, val: x => curTo - x.e.lt },
       { label: 'Orders (period)', align: 'r', get: x => fmtInt(x.po), val: x => x.po }, { label: 'Revenue (period)', align: 'r', get: x => money0(x.pr), val: x => x.pr, csv: x => x.pr.toFixed(2) },
       { label: 'Avg order', align: 'r', get: x => x.po ? money0(x.pr / x.po) : '—', val: x => x.po ? x.pr / x.po : 0, csv: x => x.po ? (x.pr / x.po).toFixed(2) : '' },
       { label: 'Orders (all time)', align: 'r', get: x => fmtInt(x.e.n), val: x => x.e.n }, { label: 'Status', get: badge, val: x => x.st, csv: x => x.st }] });
@@ -270,7 +275,7 @@ Pages.stores = (() => {
       { label: 'Revenue', align: 'r', get: c => money0(last.rev[c]), val: c => last.rev[c], csv: c => last.rev[c].toFixed(2) }] });
     els.lapsed = UI.table({ pageSize: 10, rows: [], onRow: openLapsed, csvName: 'stores-not-ordering.csv', search: { placeholder: 'Search store…', text: e => groups(D).search[e.c] }, cols: [
       { label: 'Store', get: e => UI.storeLink(e.c), val: e => groups(D).label[e.c], csv: e => groups(D).label[e.c], cls: () => 'strong', val: e => groups(D).label[e.c] }, ...(D.hasST ? [{ label: 'Type', get: e => T(e.c), val: e => T(e.c) }] : []), { label: 'City', get: e => D.dict.city[e.city], val: e => D.dict.city[e.city] },
-      { label: 'Last order', get: e => dLong(e.last), val: e => e.last, csv: e => dISO(e.last) }, { label: 'Days since', align: 'r', get: e => D.maxDay - e.last, val: e => D.maxDay - e.last },
+      { label: 'Last order (to end date)', get: e => dLong(e.lt), val: e => e.lt, csv: e => dISO(e.lt) }, { label: 'Days since', align: 'r', get: e => curTo - e.lt, val: e => curTo - e.lt },
       { label: 'Usual gap', align: 'r', get: e => e.n > 1 ? Math.round((e.last - e.first) / (e.n - 1)) + 'd' : '—', val: e => e.n > 1 ? (e.last - e.first) / (e.n - 1) : 1e9 },
       { label: 'Orders', align: 'r', get: e => fmtInt(e.n), val: e => e.n }, { label: 'All-time revenue', align: 'r', get: e => money0(e.rev), val: e => e.rev, csv: e => e.rev.toFixed(2) }] });
     const miss = r => missingFor(last, r.c).slice(0, 6).map(([p, f]) => D.dict.prod[p] + ' (' + pct(f, 0) + ')').join(', ');
@@ -286,10 +291,10 @@ Pages.stores = (() => {
       UI.card('Store types', els.types, { span: 4, sub: 'B2B revenue · click a type to see its performance everywhere' }),
       UI.card('Revenue over time', els.trend, { span: 8, sub: 'Follows the selected store type, dates and filters' }),
       UI.card('New stores opened', els.opened, { span: 7, sub: 'Stores by date of their first B2B order' }),
-      UI.card('Revenue: new vs existing stores', els.mix, { span: 5, sub: 'New = first order in the last 60 days of data' }),
+      UI.card('Revenue: new vs existing stores', els.mix, { span: 5, sub: 'New = first B2B order falls in the selected dates' }),
       UI.card('B2B sales by city', els.city, { span: 6, sub: 'Number of orders · click a bar to filter' }),
       UI.card('Top products', els.prod, { span: 6, sub: 'Units sold to the selected stores · click to filter' }),
-      UI.card('New stores', els.tbl, { span: 12, sub: 'Stores whose first order is in the last 60 days' }),
+      UI.card('New stores', els.tbl, { span: 12, sub: 'Stores whose first B2B order falls in the selected dates' }),
       UI.card('Stores that have not ordered recently', els.lapsed, { span: 12, sub: 'No B2B order for the selected number of days · call them · click a row for details', tools: els.lapseSeg }),
       UI.card('Stores buying only a few products', els.low, { span: 12, sub: els.lowSub, tools: h('div', { class: 'tl' }, h('span', null, 'Max items'), els.itemSeg) }),
       UI.card('How these numbers are worked out', els.warm, { span: 12, cls: 'flat' })));
