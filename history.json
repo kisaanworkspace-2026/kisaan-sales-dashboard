@@ -1,5 +1,35 @@
 [
  {
+  "v": "ksd-v46",
+  "date": "2026-12-19",
+  "notes": [
+   "Upload: rows already in the raw sheet (same order_item_id) are now overwritten with the values in the new file; only new lines are appended. Dates are written in the sheet's format (YYYY-MM-DD) and number formats match the existing rows.",
+   "Upload button: the customer-search box in the top bar is wider.",
+   "Month picker in the date bar is restyled to match the other date controls.",
+   "Orders per customer: click a bar to see the customers in that group, sorted by revenue.",
+   "Interstate: \"Top customers\" is now \"All customers\" and lists every customer with an order in the selected period.",
+   "Order drawer: Back returns to the customer you came from."
+  ]
+ },
+ {
+  "v": "ksd-v45",
+  "date": "2026-12-19",
+  "notes": [
+   "New upload button (top bar): choose the Supabase sales CSV. The page checks it, shows a summary, then adds the new order lines to the bottom of the raw Sheet1.",
+   "Lines already in the sheet (same order_item_id) are skipped, so sending the same file twice is safe.",
+   "After upload, the Refresh button glows. Press it to show the new data."
+  ]
+ },
+ {
+  "v": "ksd-v44",
+  "date": "2026-12-19",
+  "notes": [
+   "New upload button (top bar): choose the Supabase sales CSV. The page checks it, shows a summary, then adds the new order lines to the bottom of the raw Sheet1.",
+   "Lines already in the sheet (same order_item_id) are skipped, so sending the same file twice is safe.",
+   "After upload, the Refresh button glows. Press it to show the new data."
+  ]
+ },
+ {
   "v": "ksd-v43",
   "date": "2026-12-16",
   "notes": [

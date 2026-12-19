@@ -22,7 +22,7 @@ const NAV = [
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v43';
+const APP_VERSION = 'ksd-v46';
 /* Shared idle nudge: glows the Refresh button, shows a label and a "●" tab-title badge.
    Keys: 'data' (sheet changed) and 'version' (new app version). Cleared with off(). */
 const Nudge = (() => {
@@ -163,7 +163,63 @@ const App = (() => {
       meta: { rows: (a.rows || 0) + (b.rows || 0), sheetRows: a.sheetRows, min: mn.length ? Math.min(...mn) : null, max: mx.length ? Math.max(...mx) : null, check: a.check || b.check } };
   }
   /** What's new: every release with its date (history.json, written by tools/release.py) */
-  async function openWhatsNew() {
+  /* ---------- sales CSV upload: adds the new order lines to the raw Google Sheet ---------- */
+function parseCsv(text) {
+  const rows = []; let row = [], f = '', q = false; text = String(text).replace(/^\uFEFF/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+function openUpload() {
+  const REQ = ['order_item_id', 'delivery_date', 'source_order_id', 'order_type'];
+  const area = h('div');
+  const file = h('input', { type: 'file', accept: '.csv,text/csv', onchange: e => { const f = e.target.files[0]; if (f) f.text().then(t => preview(t, f.name)).catch(err => { area.replaceChildren(h('p', { class: 'bad' }, 'Could not read the file: ' + err.message)); }); } });
+  const body = h('div', { class: 'upl' }, h('p', { class: 'mut' }, 'Choose the CSV exported from Supabase. New order lines are added to the bottom of the raw Sheet1. Lines that are already in the sheet (same order_item_id) are overwritten with the values in this file.'), file, area);
+  UI.drawer('Upload sales CSV', 'Adds new order lines to the raw Google Sheet', body);
+  function preview(text, name) {
+    const all = parseCsv(text), headers = (all[0] || []).map(x => x.trim());
+    const miss = REQ.filter(r => headers.indexOf(r) < 0);
+    if (miss.length) { area.replaceChildren(h('p', { class: 'bad' }, 'This file is missing: ' + miss.join(', ') + '. Export the sales query again.')); return; }
+    const ki = headers.indexOf('order_item_id'), di = headers.indexOf('delivery_date'), ti = headers.indexOf('order_type');
+    const seen = new Set(); let blank = 0, dupes = 0; const rows = [], types = {};
+    all.slice(1).forEach(r => {
+      if (r.length !== headers.length || r.every(x => x === '')) { blank++; return; }
+      const k = r[ki].trim(); if (seen.has(k)) { dupes++; return; } seen.add(k);
+      rows.push(r); types[r[ti]] = (types[r[ti]] || 0) + 1;
+    });
+    const dates = rows.map(r => r[di]).filter(Boolean).sort();
+    if (!rows.length) { area.replaceChildren(h('p', { class: 'bad' }, 'No order lines found in ' + name + '.')); return; }
+    const typeTxt = Object.keys(types).map(t => t + ' ' + types[t]).join(' · ');
+    const go = h('button', { class: 'btn primary', type: 'button', onclick: () => send(headers, rows, go, log) }, 'Add ' + rows.length.toLocaleString('en-AU') + ' lines to the raw sheet');
+    const log = h('p', { class: 'mut' });
+    area.replaceChildren(
+      h('div', { class: 'kvs' }, h('div', null, h('b', null, 'File: '), name), h('div', null, h('b', null, 'Lines: '), rows.length.toLocaleString('en-AU') + (dupes ? ' (' + dupes + ' repeated inside the file, ignored)' : '') + (blank ? ' · ' + blank + ' blank lines ignored' : '')), h('div', null, h('b', null, 'Delivery dates: '), (dates[0] || '–') + ' to ' + (dates[dates.length - 1] || '–')), h('div', null, h('b', null, 'Order types: '), typeTxt)),
+      h('p', { class: 'mut' }, 'Lines already in the sheet (same order_item_id) will be overwritten with these values.'), go, log);
+  }
+  async function send(headers, rows, btn, log) {
+    btn.disabled = true; let added = 0, updated = 0, skipped = 0, last = '', total = 0;
+    try {
+      for (let i = 0; i < rows.length; i += 1000) {
+        log.textContent = 'Sending ' + Math.min(rows.length, i + 1000) + ' of ' + rows.length + '…';
+        const r = await Store.post({ action: 'append', headers, rows: rows.slice(i, i + 1000) });
+        added += r.added; updated += r.updated; skipped += r.skipped; total = r.sheetRows; if (r.lastDate > last) last = r.lastDate;
+      }
+      log.replaceChildren(h('b', null, 'Done. ' + added.toLocaleString('en-AU') + ' new lines added, ' + updated.toLocaleString('en-AU') + ' existing lines overwritten' + (skipped ? ', ' + skipped.toLocaleString('en-AU') + ' repeated lines ignored' : '') + '. Latest delivery date: ' + (last || '–') + '. Sheet now has ' + total.toLocaleString('en-AU') + ' lines.'));
+      if (added || updated) { Nudge.on('data'); toast('Sheet updated — press Refresh'); }
+    } catch (e) {
+      log.replaceChildren(h('span', { class: 'bad' }, 'Upload stopped: ' + e.message + '. Lines sent before this point are already saved; you can send the file again safely.'));
+      btn.disabled = false;
+    }
+  }
+}
+async function openWhatsNew() {
     const body = h('div', null, h('p', { class: 'kv-hint' }, 'Loading history…'));
     UI.drawer("What's new", 'Every update, with the date it went live', body);
     try {
@@ -258,6 +314,7 @@ const App = (() => {
       Store.onData((D, first) => { mounted = {}; Nudge.off('data'); buildFilters(); status(); show(); toast('Data updated'); });
       window.addEventListener('hashchange', show);
       $('#refresh').addEventListener('click', doRefresh);
+      $('#upload').addEventListener('click', openUpload);
       $('#whatsnew').addEventListener('click', e => { e.preventDefault(); openWhatsNew(); });
       $('#fver').textContent = APP_VERSION;
       $('#theme').addEventListener('click', () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store.set('theme', t); });
@@ -275,14 +332,16 @@ function toast(msg) { const t = h('div', { class: 'toast' }, msg); document.body
 
 /** Order panel with Back (previous order you looked at), Previous / Next (in the list it was opened from). ctx = array of order indexes in list order. */
 UI._oh = [];
-UI.openOrder = (k, ctx) => { UI._oh = []; showOrder(k, Array.isArray(ctx) || ctx instanceof Int32Array ? Array.from(ctx) : null, false); };
+UI._dstack = []; UI._inOrder = false;                              // drawers to return to (customer -> order -> Back)
+UI.openOrder = (k, ctx) => { if (!$('#drawer').classList.contains('open')) UI._dstack = []; else if (!UI._inOrder) UI._dstack.push([...$('#drawer').childNodes]); UI._oh = []; showOrder(k, Array.isArray(ctx) || ctx instanceof Int32Array ? Array.from(ctx) : null, false); };
 function showOrder(k, ctx, push, from) {
+  UI._inOrder = true;
   const D = Store.D, a = D.oStart[k], b = D.oStart[k + 1], c = D.oCust[k];
   if (push && from != null) UI._oh.push({ k: from, ctx });
   const lines = []; for (let i = a; i < b; i++) lines.push(i);
   const kv = (l, v) => h('div', { class: 'dkv' }, h('span', null, l), h('b', null, v)), ix = ctx ? ctx.indexOf(k) : -1, go = j => showOrder(ctx[j], ctx, true, k);
   const nav = h('div', { class: 'onav' },
-    h('button', { class: 'btn', type: 'button', disabled: !UI._oh.length, onclick: () => { const p = UI._oh.pop(); showOrder(p.k, p.ctx, false); } }, '‹ Back'),
+    h('button', { class: 'btn', type: 'button', disabled: !UI._oh.length && !UI._dstack.length, onclick: () => { if (UI._oh.length) { const p = UI._oh.pop(); showOrder(p.k, p.ctx, false); } else { const nodes = UI._dstack.pop(); UI._inOrder = false; $('#drawer').replaceChildren(...nodes); } } }, '‹ Back'),
     ctx && ix >= 0 ? h('button', { class: 'btn', type: 'button', disabled: ix <= 0, onclick: () => go(ix - 1) }, '← Previous') : null,
     ctx && ix >= 0 ? h('span', { class: 'mut' }, `${ix + 1} of ${ctx.length}`) : null,
     ctx && ix >= 0 ? h('button', { class: 'btn', type: 'button', disabled: ix >= ctx.length - 1, onclick: () => go(ix + 1) }, 'Next →') : null);

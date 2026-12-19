@@ -64,7 +64,7 @@ Pages.customers = (() => {
     Charts.donut(els.mix, [{ key: 'n', label: 'New', value: A.newRev, color: 'var(--c3)' }, { key: 'r', label: 'Returning', value: A.retRev, color: 'var(--c1)' }], { fmt: money0, valueName: 'Revenue', center: moneyC(A.rev0), centerLabel: 'revenue' });
     const bins = [['1', 1, 1], ['2', 2, 2], ['3–4', 3, 4], ['5–9', 5, 9], ['10–19', 10, 19], ['20+', 20, 1e9]], cnt = bins.map(() => 0);
     for (const c of A.active) bins.forEach((b, j) => { if (A.ord[c] >= b[1] && A.ord[c] <= b[2]) cnt[j]++; });
-    Charts.columns(els.freq, bins.map((b, j) => ({ key: j, label: b[0], fullLabel: b[0] + ' orders', value: cnt[j] })), { fmt: fmtInt, valueName: 'Customers', color: 'var(--c2)' });
+    Charts.columns(els.freq, bins.map((b, j) => ({ key: j, label: b[0], fullLabel: b[0] + ' orders', value: cnt[j] })), { fmt: fmtInt, valueName: 'Customers', color: 'var(--c2)', onClick: it => { const b = bins[it.key], list = A.active.filter(c => A.ord[c] >= b[1] && A.ord[c] <= b[2]).sort((x, y) => A.rev[y] - A.rev[x]); const tot = list.reduce((s, c) => s + A.rev[c], 0); UI.drawer(b[0] + ' orders · ' + list.length.toLocaleString('en-AU') + ' customers', money0(tot) + ' revenue from these customers in the selected dates', h('div', null, list.map(c => h('div', { style: 'display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)' }, UI.storeLink(c), h('span', { class: 'mut' }, A.ord[c] + ' orders · ' + money0(A.rev[c])))))); } });
     els.risk.update(rk); els.tbl.update(A.active.slice().sort((a, b) => A.rev[b] - A.rev[a]));
     els.seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.g === gap));
   }
@@ -88,7 +88,7 @@ Pages.customers = (() => {
     root.replaceChildren(h('div', { class: 'pagehead' }, h('h2', null, 'Customers'), els.sub), els.kpis, h('div', { class: 'grid' },
       UI.card('New vs active customers', els.trend, { span: 8, sub: 'Line = new customers · bars = active customers per period' }),
       UI.card('Revenue: new vs returning', els.mix, { span: 4 }),
-      UI.card('Orders per customer', els.freq, { span: 4, sub: 'Each bar = customers who placed that many orders in the selected dates (label = number of customers)' }),
+      UI.card('Orders per customer', els.freq, { span: 4, sub: 'Each bar = customers who placed that many orders in the selected dates · click a bar to see those customers' }),
       UI.card('Inactive customers (at risk)', els.risk, { span: 8, sub: 'Ordered 2+ times ever, none lately · all-time data · click for history', tools: els.seg }),
       UI.card('All active customers', els.tbl, { span: 12, sub: 'Click a row for order history and favourite products' })));
   }

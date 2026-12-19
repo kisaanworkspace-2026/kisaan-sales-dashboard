@@ -96,7 +96,7 @@ Pages.overview = (() => {
     Charts.columns(els.dow, DOW.map((l, i) => ({ key: i, label: l, fullLabel: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i], value: A.dow[i] })),
       { fmt: moneyC, tipFmt: money0, valueName: 'Revenue', color: 'var(--c3)', selected: S.dows, onClick: it => F.toggle('dows', it.key) });
 
-    const custRows = top(A.custRev, 3000, i => A.custOrd[i] > 0);
+    const isI = Store.name === 'interstate', custRows = top(A.custRev, isI ? 1e9 : 3000, i => A.custOrd[i] > 0);
     els.cust.update(custRows);
     els.big.update(A.orders.slice().sort((a, b) => D.oTotal[b] - D.oTotal[a]).slice(0, 100));
   }
@@ -123,7 +123,7 @@ Pages.overview = (() => {
         UI.card('Top products', els.prod, { span: 4, sub: 'By units sold · click to filter' }),
         UI.card('Top cities', els.city, { span: 4, sub: 'By revenue · click to filter' }),
         UI.card('Revenue by weekday', els.dow, { span: 4, sub: 'Click a day to filter' }),
-        UI.card('Top customers', els.cust, { span: 6, sub: 'By revenue in the selected period' }),
+        UI.card(Store.name === 'interstate' ? 'All customers' : 'Top customers', els.cust, { span: 6, sub: Store.name === 'interstate' ? 'Every customer with an order in the selected period' : 'By revenue in the selected period' }),
         UI.card('Largest orders', els.big, { span: 6, sub: 'Click a row to see the order lines' })));
   }
   return { title: 'Overview', mount, update };

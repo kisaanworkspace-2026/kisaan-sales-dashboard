@@ -75,6 +75,23 @@ const Store = (() => {
     }
   }
 
+  /** POST to the Apps Script (used by the sales CSV upload). Same PIN handling as api(). */
+  S.post = async body => {
+    for (let tries = 0; ; tries++) {
+      const pin = getPin();
+      const r = await fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({}, body, { k: pin })), redirect: 'follow' });
+      const j = await r.json();
+      if (j.error === 'auth' || j.error === 'locked') {
+        setPin('');
+        if (!S.askPin || tries > 5) throw new Error(j.error === 'locked' ? 'Too many wrong PINs - try again in 10 minutes' : 'PIN required');
+        const np = await S.askPin(j.error === 'locked' ? 'Too many wrong PINs. Try again in 10 minutes.' : (pin ? 'Wrong PIN, try again.' : ''));
+        if (np == null) throw new Error('PIN required'); setPin(String(np).trim()); continue;
+      }
+      if (j.error) throw new Error(j.error);
+      return j;
+    }
+  };
+
   /* ----- apply one complete result (every dataset at once) ----- */
   async function apply(r, source) {
     const t0 = performance.now();

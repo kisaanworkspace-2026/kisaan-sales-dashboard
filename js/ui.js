@@ -98,7 +98,7 @@ const UI = {
     const d = $('#drawer'); d.replaceChildren(h('div', { class: 'dback', onclick: UI.closeDrawer }), h('aside', { class: 'dpanel' }, h('header', null, h('div', null, h('h3', null, title), h('p', null, sub)), h('button', { class: 'x', onclick: UI.closeDrawer, 'aria-label': 'Close' }, '✕')), h('div', { class: 'dbody' }, body)));
     requestAnimationFrame(() => d.classList.add('open'));
   },
-  closeDrawer() { const d = $('#drawer'); d.classList.remove('open'); setTimeout(() => d.replaceChildren(), 200); },
+  closeDrawer() { const d = $('#drawer'); d.classList.remove('open'); UI._dstack = []; UI._inOrder = false; setTimeout(() => d.replaceChildren(), 200); },
   /** link to the store / customer profile page; c = customer index in Store.D */
   /** make the KPI tiles in `box` clickable: list = [[fn, tip], ...] in tile order (null = leave as is) */
   wireKpis(box, list) { [...box.children].forEach((k, i) => { const x = list[i]; if (!x) return; const [fn, tip] = x; k.classList.add('clickable'); k.title = tip; k.setAttribute('role', 'button'); k.tabIndex = 0; k.onclick = () => fn(); k.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } }; }); },
