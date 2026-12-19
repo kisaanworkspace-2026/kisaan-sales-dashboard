@@ -1,5 +1,16 @@
 [
  {
+  "v": "ksd-v47",
+  "date": "2026-12-19",
+  "notes": [
+   "Upload: a progress bar and a running count show the lines being written into the raw sheet. When it finishes, a \"Refresh dashboard now\" button appears in the panel.",
+   "Removed the \"Interstate sales\" banner from the Interstate pages.",
+   "Products: new \"Avg units per day\" KPI and an \"Avg / day\" column in All products (average over the selected dates).",
+   "Products: click a number in the Product × store type table to see the stores of that type that bought the product, with units and share.",
+   "Products: the product panel lists every store that bought it (not just the top 15), with units and the vs-before arrow."
+  ]
+ },
+ {
   "v": "ksd-v46",
   "date": "2026-12-19",
   "notes": [

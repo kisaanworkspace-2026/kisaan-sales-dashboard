@@ -22,7 +22,7 @@ const NAV = [
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v46';
+const APP_VERSION = 'ksd-v47';
 /* Shared idle nudge: glows the Refresh button, shows a label and a "●" tab-title badge.
    Keys: 'data' (sheet changed) and 'version' (new app version). Cleared with off(). */
 const Nudge = (() => {
@@ -197,22 +197,27 @@ function openUpload() {
     const dates = rows.map(r => r[di]).filter(Boolean).sort();
     if (!rows.length) { area.replaceChildren(h('p', { class: 'bad' }, 'No order lines found in ' + name + '.')); return; }
     const typeTxt = Object.keys(types).map(t => t + ' ' + types[t]).join(' · ');
-    const go = h('button', { class: 'btn primary', type: 'button', onclick: () => send(headers, rows, go, log) }, 'Add ' + rows.length.toLocaleString('en-AU') + ' lines to the raw sheet');
+    const go = h('button', { class: 'btn primary', type: 'button', onclick: () => send(headers, rows, go, log, fill, track) }, 'Add ' + rows.length.toLocaleString('en-AU') + ' lines to the raw sheet');
     const log = h('p', { class: 'mut' });
+    const fill = h('div', { style: { height: '100%', width: '0%', background: 'var(--brand)', transition: 'width .3s' } });
+    const track = h('div', { style: { height: '8px', background: 'var(--line)', borderRadius: '4px', overflow: 'hidden', margin: '6px 0 2px', display: 'none' } }, fill);
     area.replaceChildren(
       h('div', { class: 'kvs' }, h('div', null, h('b', null, 'File: '), name), h('div', null, h('b', null, 'Lines: '), rows.length.toLocaleString('en-AU') + (dupes ? ' (' + dupes + ' repeated inside the file, ignored)' : '') + (blank ? ' · ' + blank + ' blank lines ignored' : '')), h('div', null, h('b', null, 'Delivery dates: '), (dates[0] || '–') + ' to ' + (dates[dates.length - 1] || '–')), h('div', null, h('b', null, 'Order types: '), typeTxt)),
-      h('p', { class: 'mut' }, 'Lines already in the sheet (same order_item_id) will be overwritten with these values.'), go, log);
+      h('p', { class: 'mut' }, 'Lines already in the sheet (same order_item_id) will be overwritten with these values.'), go, track, log);
   }
-  async function send(headers, rows, btn, log) {
-    btn.disabled = true; let added = 0, updated = 0, skipped = 0, last = '', total = 0;
+  async function send(headers, rows, btn, log, fill, track) {
+    btn.disabled = true; track.style.display = ''; let added = 0, updated = 0, skipped = 0, last = '', total = 0;
     try {
       for (let i = 0; i < rows.length; i += 1000) {
-        log.textContent = 'Sending ' + Math.min(rows.length, i + 1000) + ' of ' + rows.length + '…';
+        const done = Math.min(rows.length, i + 1000);
+        log.textContent = 'Writing into the raw sheet: ' + done.toLocaleString('en-AU') + ' of ' + rows.length.toLocaleString('en-AU') + ' lines…';
+        fill.style.width = Math.round((i / rows.length) * 100) + '%';
         const r = await Store.post({ action: 'append', headers, rows: rows.slice(i, i + 1000) });
         added += r.added; updated += r.updated; skipped += r.skipped; total = r.sheetRows; if (r.lastDate > last) last = r.lastDate;
       }
       log.replaceChildren(h('b', null, 'Done. ' + added.toLocaleString('en-AU') + ' new lines added, ' + updated.toLocaleString('en-AU') + ' existing lines overwritten' + (skipped ? ', ' + skipped.toLocaleString('en-AU') + ' repeated lines ignored' : '') + '. Latest delivery date: ' + (last || '–') + '. Sheet now has ' + total.toLocaleString('en-AU') + ' lines.'));
-      if (added || updated) { Nudge.on('data'); toast('Sheet updated — press Refresh'); }
+      fill.style.width = '100%';
+      if (added || updated) { Nudge.on('data'); toast('Sheet updated — press Refresh'); log.after(h('button', { class: 'btn primary', type: 'button', style: { marginTop: '10px' }, onclick: () => { UI.closeDrawer(); $('#refresh').click(); } }, 'Refresh dashboard now')); }
     } catch (e) {
       log.replaceChildren(h('span', { class: 'bad' }, 'Upload stopped: ' + e.message + '. Lines sent before this point are already saved; you can send the file again safely.'));
       btn.disabled = false;
@@ -286,7 +291,7 @@ async function openWhatsNew() {
     if (!Pages[page]) await new Promise((ok, no) => document.head.append(h('script', { src: `js/pages/${page}.js`, onload: ok, onerror: no })));
     current = Pages[page];
     if (!mounted[page] || mounted[page].D !== Store.D) { const el = h('div'); current.mount(el); mounted[page] = { D: Store.D, el }; }
-    host.replaceChildren(...[ds !== 'main' ? h('div', { class: 'dsbanner' }, '🚚 Interstate sales: Interstate + Regional stores. Use the Region filter to split them.') : null, mounted[page].el].filter(Boolean));
+    host.replaceChildren(mounted[page].el);
     if (mounted[page].gen !== F.gen) { current.update(); mounted[page].gen = F.gen; }      // same filters + same data as last time: the page is already up to date
   }
 

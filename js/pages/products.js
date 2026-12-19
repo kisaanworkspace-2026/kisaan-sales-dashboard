@@ -21,6 +21,15 @@ Pages.products = (() => {
     }
     return A;
   }
+  /** stores of one store type that bought one product in the selected dates */
+  function openStores(p, g) {
+    const D = Store.D, { from, to } = F.range(), sel = F.mask(from, to, 0), cu = new Map();
+    for (let i = 0; i < D.n; i++) { if (!sel[i] || D.prod[i] !== p || grpOf(D, i) !== g) continue; cu.set(D.cust[i], (cu.get(D.cust[i]) || 0) + D.qty[i]); }
+    const list = [...cu].sort((a, b) => b[1] - a[1]), tot = list.reduce((s, x) => s + x[1], 0);
+    UI.drawer(D.dict.prod[p] + ' · ' + grpN(D)[g], `${dLong(from)} – ${dLong(to)} · ${list.length.toLocaleString('en-AU')} stores · ${fmtInt(tot)} units`, h('div', null,
+      h('table', { class: 'lines' }, h('thead', null, h('tr', null, h('th', null, 'Store'), h('th', { class: 'r' }, 'Units'), h('th', { class: 'r' }, 'Share'))),
+        h('tbody', null, list.map(([c, u]) => h('tr', null, h('td', null, UI.storeLink(c)), h('td', { class: 'r' }, fmtInt(u)), h('td', { class: 'r' }, pct(u / tot))))))));
+  }
   function openProduct(p) {
     const D = Store.D, { from, to } = F.range(), pr = F.prevRange(), sel = F.mask(from, to, 0), selP = pr ? F.mask(pr.from, pr.to, 1) : null, cu = new Map(), cp = new Map();
     for (let i = 0; i < D.n; i++) {
@@ -28,7 +37,7 @@ Pages.products = (() => {
       if (sel[i]) cu.set(D.cust[i], (cu.get(D.cust[i]) || 0) + D.qty[i]);
       if (selP && selP[i]) cp.set(D.cust[i], (cp.get(D.cust[i]) || 0) + D.qty[i]);
     }
-    const top = [...cu].sort((a, b) => b[1] - a[1]).slice(0, 15), name = D.dict.prod[p];
+    const top = [...cu].sort((a, b) => b[1] - a[1]), name = D.dict.prod[p];
     // per store: units in the selected dates vs the same number of days before (green up / red down)
     const arrow = c => {
       const x = cu.get(c) || 0, y = cp.get(c) || 0;
@@ -40,7 +49,7 @@ Pages.products = (() => {
     UI.drawer(name, `${dLong(from)} – ${dLong(to)}`, h('div', null,
       h('div', { class: 'kvs' }, h('div', { class: 'dkv' }, h('span', null, 'Units'), h('b', null, fmtInt(last.u[p]))), h('div', { class: 'dkv' }, h('span', null, 'Orders containing'), h('b', null, fmtInt(last.o[p]))), h('div', { class: 'dkv' }, h('span', null, 'Buyers'), h('b', null, fmtInt(last.b[p])))),
       h('button', { class: 'btn', style: { marginBottom: '14px' }, onclick: () => { F.toggle('prods', name); UI.closeDrawer(); } }, F.st.prods.has(name) ? 'Remove from filters' : 'Filter dashboard to this product'),
-      h('table', { class: 'lines' }, h('thead', null, h('tr', null, h('th', null, 'Top buyers'), h('th', { class: 'r' }, 'Units'), h('th', { class: 'r', title: 'Selected dates compared with the same number of days before' }, 'vs before'))),
+      h('table', { class: 'lines' }, h('thead', null, h('tr', null, h('th', null, 'Stores that bought it (' + top.length.toLocaleString('en-AU') + ')'), h('th', { class: 'r' }, 'Units'), h('th', { class: 'r', title: 'Selected dates compared with the same number of days before' }, 'vs before'))),
         h('tbody', null, top.map(([c, u]) => h('tr', null, h('td', null, UI.storeLink(c)), h('td', { class: 'r' }, fmtInt(u)), h('td', { class: 'r' }, arrow(c))))))));
   }
   function update() {
@@ -51,6 +60,7 @@ Pages.products = (() => {
     els.kpis.replaceChildren(
       UI.kpi({ label: 'Products sold', value: fmtInt(ids.length), hint: 'of ' + np + ' in range' }),
       UI.kpi({ label: 'Units sold', value: fmtInt(A.tot), delta: P && P.tot ? (A.tot - P.tot) / P.tot : null, hint: 'full range' }),
+      UI.kpi({ label: 'Avg units per day', value: fmtInt(A.nd ? A.tot / A.nd : 0), hint: 'across ' + fmtInt(A.nd) + ' days' }),
       UI.kpi({ label: 'Units per order', value: avgU.toFixed(1), hint: fmtInt(A.orders) + ' orders' }),
       UI.kpi({ label: 'Best seller', value: best != null ? D.dict.prod[best] : '—', hint: best != null ? fmtInt(A.u[best]) + ' units' : '' }),
       UI.kpi({ label: 'Top 3 share of units', value: A.tot ? pct(top3 / A.tot, 0) : '—', hint: 'concentration' }));
@@ -85,7 +95,7 @@ Pages.products = (() => {
     const rowTot = p => mm === 'u' ? A.u[p] : mm === 'o' ? A.o[p] : cols.reduce((s, g) => s + V[p * ng + g], 0);
     const th = (t, k) => h('th', { class: 'r' }, t, UI.info ? UI.info(t, 'col', k) : null);
     els.mtbl.replaceChildren(h('table', { class: 'lines heat' }, h('thead', null, h('tr', null, h('th', null, 'Product'), cols.map(g => h('th', { class: 'r' }, names[g])), th('Total', 'matrix-total'))),
-      h('tbody', null, ids.slice(mpage * MP, mpage * MP + MP).map(p => h('tr', { class: 'click', title: 'Click for top buyers of ' + D.dict.prod[p], onclick: () => openProduct(p) }, h('td', { class: 'strong' }, D.dict.prod[p]), cols.map(g => { const v = V[p * ng + g]; return h('td', { class: 'r hc', style: v ? { background: 'color-mix(in srgb, var(--c1) ' + Math.round(8 + 42 * v / mx) + '%, transparent)' } : { color: 'var(--mut)' } }, v ? fm(v) : '·'); }), h('td', { class: 'r strong' }, fm(rowTot(p)))))),
+      h('tbody', null, ids.slice(mpage * MP, mpage * MP + MP).map(p => h('tr', { class: 'click', title: 'Click for top buyers of ' + D.dict.prod[p], onclick: () => openProduct(p) }, h('td', { class: 'strong' }, D.dict.prod[p]), cols.map(g => { const v = V[p * ng + g]; return h('td', { class: 'r hc' + (v ? ' click' : ''), title: v ? 'Click: stores in this store type that bought it' : '', style: v ? { background: 'color-mix(in srgb, var(--c1) ' + Math.round(8 + 42 * v / mx) + '%, transparent)', cursor: 'pointer' } : { color: 'var(--mut)' }, onclick: v ? (e => { e.stopPropagation(); openStores(p, g); }) : null }, v ? fm(v) : '·'); }), h('td', { class: 'r strong' }, fm(rowTot(p)))))),
       mm === 'u' ? h('tfoot', null, h('tr', null, h('td', { class: 'strong' }, 'All products'), cols.map(g => { let t = 0; for (const p of ids) t += A.mU[p * ng + g]; return h('td', { class: 'r strong' }, fmtInt(t)); }), h('td', { class: 'r strong' }, fmtInt(A.tot)))) : null));
     const pages = Math.max(1, Math.ceil(ids.length / MP));
     els.mpager.replaceChildren(h('button', { class: 'btn', type: 'button', disabled: mpage === 0, onclick: () => { mpage--; renderMatrix(); } }, '‹ Prev'),
@@ -100,6 +110,7 @@ Pages.products = (() => {
     els.tbl = UI.table({ pageSize: 15, rows: [], onRow: openProduct, csvName: 'products.csv', search: { placeholder: 'Search product…', text: p => D.dict.prod[p].toLowerCase() }, cols: [
       { label: 'Product', get: p => D.dict.prod[p], cls: () => 'strong' },
       { label: 'Units', align: 'r', get: p => fmtInt(last.u[p]), val: p => last.u[p], csv: p => last.u[p] },
+      { label: 'Avg / day', align: 'r', get: p => (last.u[p] / last.nd).toFixed(1), val: p => last.u[p] / last.nd, csv: p => (last.u[p] / last.nd).toFixed(2) },
       { label: 'Share', align: 'r', get: p => last.tot ? pct(last.u[p] / last.tot) : '—', val: p => last.u[p], csv: p => (last.u[p] / last.tot).toFixed(4) },
       { label: 'Orders', align: 'r', get: p => fmtInt(last.o[p]), val: p => last.o[p], csv: p => last.o[p] },
       { label: 'Buyers', align: 'r', get: p => fmtInt(last.b[p]), val: p => last.b[p], csv: p => last.b[p] },
