@@ -1,5 +1,20 @@
 [
  {
+  "v": "ksd-v49",
+  "date": "2026-12-19",
+  "notes": [
+   "Products page: removed the \"Top 3 share of units\" card."
+  ]
+ },
+ {
+  "v": "ksd-v48",
+  "date": "2026-12-19",
+  "notes": [
+   "Month picker keeps showing the month you chose (for example \"Nov 2026\") until you change the dates.",
+   "Products page: all six summary cards now sit on one row, so \"Avg units per day\" is visible (3rd card)."
+  ]
+ },
+ {
   "v": "ksd-v47",
   "date": "2026-12-19",
   "notes": [

@@ -62,8 +62,7 @@ Pages.products = (() => {
       UI.kpi({ label: 'Units sold', value: fmtInt(A.tot), delta: P && P.tot ? (A.tot - P.tot) / P.tot : null, hint: 'full range' }),
       UI.kpi({ label: 'Avg units per day', value: fmtInt(A.nd ? A.tot / A.nd : 0), hint: 'across ' + fmtInt(A.nd) + ' days' }),
       UI.kpi({ label: 'Units per order', value: avgU.toFixed(1), hint: fmtInt(A.orders) + ' orders' }),
-      UI.kpi({ label: 'Best seller', value: best != null ? D.dict.prod[best] : '—', hint: best != null ? fmtInt(A.u[best]) + ' units' : '' }),
-      UI.kpi({ label: 'Top 3 share of units', value: A.tot ? pct(top3 / A.tot, 0) : '—', hint: 'concentration' }));
+      UI.kpi({ label: 'Best seller', value: best != null ? D.dict.prod[best] : '—', hint: best != null ? fmtInt(A.u[best]) + ' units' : '' }));
     // units over time (all selected products)
     const g = nd < 45 ? 1 : nd < 190 ? 7 : 30, x = [], u = [], o = [];
     const dayU = new Float64Array(nd); for (const p of ids) for (let d = 0; d < nd; d++) dayU[d] += A.day[p * nd + d];
@@ -106,7 +105,7 @@ Pages.products = (() => {
   }
   function mount(root) {
     const D = Store.D, dl = p => { const P = els.P; if (!P || !P.u[p]) return null; return (last.u[p] - P.u[p]) / P.u[p]; };
-    els.sub = h('span'); els.kpis = h('div', { class: 'kpis k5' }); els.trend = h('div'); els.stack = h('div');
+    els.sub = h('span'); els.kpis = h('div', { class: 'kpis' }); els.trend = h('div'); els.stack = h('div');
     els.tbl = UI.table({ pageSize: 15, rows: [], onRow: openProduct, csvName: 'products.csv', search: { placeholder: 'Search product…', text: p => D.dict.prod[p].toLowerCase() }, cols: [
       { label: 'Product', get: p => D.dict.prod[p], cls: () => 'strong' },
       { label: 'Units', align: 'r', get: p => fmtInt(last.u[p]), val: p => last.u[p], csv: p => last.u[p] },
