@@ -37,6 +37,23 @@ Pages.overview = (() => {
     return A;
   }
 
+  /** orders per delivery day, after the dashboard filters, over all dates (so the 30-day baseline can reach before the selected dates) */
+  function dayOrders() {
+    const D = Store.D, sel = F.mask(D.minDay, D.maxDay, 0), seen = new Uint8Array(D.nOrders), m = new Map();
+    for (let i = 0; i < D.n; i++) if (sel[i]) { const k = D.oi[i]; if (!seen[k]) { seen[k] = 1; const d = D.oDay[k]; m.set(d, (m.get(d) || 0) + 1); } }
+    return m;
+  }
+  /** each festival inside the selected dates: orders that day vs the average of the 30 days before it (every day counts, zero-order days included) */
+  function festRows(from, to) {
+    const D = Store.D, fs = (Store.fest || []).filter(f => f.day >= from && f.day <= to);
+    if (!fs.length) return [];
+    const m = dayOrders();
+    return fs.map(f => {
+      let s = 0, c = 0; for (let d = f.day - 30; d < f.day; d++) { if (d < D.minDay) continue; s += m.get(d) || 0; c++; }
+      const n = m.get(f.day) || 0, base = c ? s / c : 0;
+      return { name: f.name, day: f.day, n, base, days: c, pct: base ? (n - base) / base : null };
+    });
+  }
   function buckets(from, to, A) {
     const g = gran === 'auto' ? (to - from < 45 ? 'day' : to - from < 190 ? 'week' : 'month') : gran;
     const key = d => g === 'day' ? d : g === 'week' ? weekStart(d) : monthStart(d), m = new Map();
@@ -81,9 +98,13 @@ Pages.overview = (() => {
       [() => UI.jump(els.big), 'Click: jump to the largest orders'], [() => UI.go('#/customers'), 'Click: open the Customers page'], [() => UI.jump(els.trend), 'Click: jump to the revenue trend']]);
 
     const B = buckets(from, to, A);
+    const fest = festRows(from, to);
+    const marks = fest.map(f => ({ i: B.x.findIndex((x, i) => f.day >= x && (i === B.x.length - 1 || f.day < B.x[i + 1])), label: f.name }));
+    els.fest.replaceChildren(fest.length ? h('table', { class: 'lines festtbl' }, h('thead', null, h('tr', null, h('th', null, 'Festival'), h('th', null, 'Date'), h('th', { class: 'r' }, 'Orders that day'), h('th', { class: 'r', title: 'Average orders per day over the 30 days before the festival' }, '30-day daily average'), h('th', { class: 'r' }, 'Change'))),
+      h('tbody', null, fest.map(f => h('tr', null, h('td', { class: 'strong' }, f.name), h('td', null, dLong(f.day)), h('td', { class: 'r' }, fmtInt(f.n)), h('td', { class: 'r', title: 'Based on ' + f.days + ' days' }, f.days ? f.base.toFixed(1) : '—'), h('td', { class: 'r' }, f.pct == null ? h('span', { class: 'mut' }, 'no baseline') : h('span', { class: f.pct >= 0 ? 'up' : 'down' }, (f.pct >= 0 ? '▲ ' : '▼ ') + pct(Math.abs(f.pct), 0))))))) : h('p', { class: 'mut' }, (Store.fest || []).length ? 'No festivals fall in the selected dates.' : 'No festivals loaded. Add the festival names and dates to the "Festivals" tab in the raw sheet.'));
     const tg = target > 0 ? B.x.map((d, i) => target * (B.g === 'day' ? 1 : B.g === 'week' ? Math.min(7, to - d + 1) : Math.min(new Date(Date.UTC(dt(d).getUTCFullYear(), dt(d).getUTCMonth() + 1, 0)).getUTCDate(), to - d + 1))) : null;
     insights(from, to, A, P);
-    Charts.trend(els.trend, { target: tg, x: B.x, a: { name: 'Revenue', data: B.a, fmt: money2, axis: moneyC }, b: { name: 'Orders', data: B.b, fmt: fmtInt }, label: i => B.label(B.x[i]), tick: i => B.tick(B.x[i]) });
+    Charts.trend(els.trend, { target: tg, marks, x: B.x, a: { name: 'Revenue', data: B.a, fmt: money2, axis: moneyC }, b: { name: 'Orders', data: B.b, fmt: fmtInt }, label: i => B.label(B.x[i]), tick: i => B.tick(B.x[i]) });
     els.gran.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.g === (gran === 'auto' ? B.g : gran)));
 
     Charts.donut(els.type, top(A.type, 9, i => A.type[i] > 0).map(i => ({ key: D.dict.type[i], label: D.dict.type[i].toUpperCase(), value: A.type[i], color: D.typeColor[i] })),
@@ -106,7 +127,7 @@ Pages.overview = (() => {
     const gbtn = (g, t) => h('button', { type: 'button', 'data-g': g, onclick: () => { gran = g; store.set('gran', g); update(); } }, t);
     els.sub = h('span'); els.insights = h('div', { class: 'insights' }); els.kpis = h('div', { class: 'kpis' }); els.trend = h('div', { class: 'trendbox' });
     els.gran = h('div', { class: 'seg' }, gbtn('day', 'Day'), gbtn('week', 'Week'), gbtn('month', 'Month'));
-    els.type = h('div'); els.prod = h('div'); els.city = h('div'); els.dow = h('div');
+    els.fest = h('div'); els.type = h('div'); els.prod = h('div'); els.city = h('div'); els.dow = h('div');
     els.cust = UI.table({ pageSize: 10, rows: [], onRow: c => UI.goStore(c), search: { placeholder: 'Search customer…', text: c => D.custSearch[c] }, cols: [
       { label: 'Customer', get: c => UI.storeLink(c), val: c => D.custLabel[c], csv: c => D.custLabel[c], cls: () => 'strong' },
       { label: 'Orders', align: 'r', get: c => fmtInt(last.custOrd[c]), val: c => last.custOrd[c] },
@@ -119,6 +140,7 @@ Pages.overview = (() => {
     root.replaceChildren(h('div', { class: 'pagehead' }, h('h2', null, 'Overview'), els.sub, h('button', { class: 'btn', style: { marginLeft: 'auto' }, onclick: setTarget }, '🎯 Daily target')), els.insights, els.kpis,
       h('div', { class: 'grid' },
         UI.card('Revenue & orders over time', els.trend, { span: 8, sub: 'Area = revenue (left axis) · bars = orders (right axis)', tools: els.gran }),
+        UI.card('Festivals in the selected dates', els.fest, { span: 12, sub: 'Orders on the festival day compared with the average of the 30 days before it · orange lines on the chart mark festivals' }),
         UI.card('Revenue by order type', els.type, { span: 4, sub: 'Click a slice to filter' }),
         UI.card('Top products', els.prod, { span: 4, sub: 'By units sold · click to filter' }),
         UI.card('Top cities', els.city, { span: 4, sub: 'By revenue · click to filter' }),

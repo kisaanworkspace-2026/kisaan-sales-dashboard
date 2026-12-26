@@ -1,5 +1,5 @@
 {
- "v": "ksd-v49",
+ "v": "ksd-v51",
  "files": [
   "index.html",
   "css/app.css",
@@ -26,6 +26,10 @@
   "assets/apple-touch-icon.png"
  ],
  "notes": [
-  "Products page: removed the \"Top 3 share of units\" card."
+  "Accuracy audit: Products units, buyers, average per day, vs-prev percentages and Overview revenue were rechecked against the raw order lines.",
+  "Fixed: \"vs prev\" on Products could show \"\u2014\" or a stale percentage after switching 30D / All / 7D. The table now always uses the comparison for the dates on screen.",
+  "Products: where the earlier period had fewer than 20 units, the change shows \"new\" instead of a percentage.",
+  "Festivals: add the festival names and dates to a \"Festivals\" tab in the raw sheet. The Overview shows a \"Festivals in the selected dates\" table (orders that day against the average of the 30 days before) and marks each festival on the revenue and orders chart.",
+  "Refresh button: no longer glows again straight after a refresh (data version changes on every upload)."
  ]
 }

@@ -1,5 +1,24 @@
 [
  {
+  "v": "ksd-v51",
+  "date": "2026-12-26",
+  "notes": [
+   "Accuracy audit: Products units, buyers, average per day, vs-prev percentages and Overview revenue were rechecked against the raw order lines.",
+   "Fixed: \"vs prev\" on Products could show \"—\" or a stale percentage after switching 30D / All / 7D. The table now always uses the comparison for the dates on screen.",
+   "Products: where the earlier period had fewer than 20 units, the change shows \"new\" instead of a percentage.",
+   "Festivals: add the festival names and dates to a \"Festivals\" tab in the raw sheet. The Overview shows a \"Festivals in the selected dates\" table (orders that day against the average of the 30 days before) and marks each festival on the revenue and orders chart.",
+   "Refresh button: no longer glows again straight after a refresh (data version changes on every upload)."
+  ]
+ },
+ {
+  "v": "ksd-v50",
+  "date": "2026-12-26",
+  "notes": [
+   "Fixed the \"vs prev\" percentages on Products and tables changing when you moved between date ranges (for example 30D, All, 30D showing different values). Each calculation now has its own row list.",
+   "Upload: the data version now changes on every upload, so the Refresh button no longer glows again straight after a refresh."
+  ]
+ },
+ {
   "v": "ksd-v49",
   "date": "2026-12-19",
   "notes": [

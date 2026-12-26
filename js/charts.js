@@ -37,6 +37,7 @@ const Charts = {
         svg.append(s('path', { d: 'M' + pts.map(p => p.join(',')).join('L') + `L${pts[n - 1][0]},${pya(0)}L${pts[0][0]},${pya(0)}Z`, class: 'area' }));
         svg.append(s('path', { d: 'M' + pts.map(p => p.join(',')).join('L'), class: 'line' }));
       }
+      (o.marks || []).forEach(mk => { if (mk.i < 0 || mk.i >= n) return; const x = px(mk.i); svg.append(s('line', { x1: x, x2: x, y1: M.t, y2: M.t + ih, class: 'fest' }), s('text', { x: x + 4, y: M.t + 11, class: 'ax festl' }, mk.label)); });
       if (n <= 45) pts.forEach(p => svg.append(s('circle', { cx: p[0], cy: p[1], r: 2.6, class: 'dot' })));
       const every = Math.ceil(n / Math.max(2, Math.floor(iw / 70)));
       o.x.forEach((_, i) => { if (i % every === 0) svg.append(s('text', { x: px(i), y: H - 6, class: 'ax', 'text-anchor': 'middle' }, o.tick(i))); });

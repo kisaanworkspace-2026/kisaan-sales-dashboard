@@ -42,7 +42,7 @@ const F = (() => {
     mask(from, to, slot = 0, skipST = false) {
       const key = sig + '|' + from + '|' + to + '|' + (skipST ? 1 : 0), hit = cache.find(e => e.k === key); if (hit) return hit.a;     // same filter state + dates: no new pass over the rows
       const D = Store.D, n = D.n, { type, prod, city, cust, dow, reg } = lut, stp = skipST ? null : lut.stp;
-      let ent = cache.length >= 8 ? cache.shift() : { k: '', a: null }; if (!ent.a || ent.a.length !== n) ent.a = new Uint8Array(n); ent.k = key; cache.push(ent); const buf = ent.a;
+      const ent = { k: key, a: new Uint8Array(n) }; if (cache.length >= 8) cache.shift(); cache.push(ent); const buf = ent.a;   // fresh array each time: an evicted array may still be held by a caller
       const day = D.day, T = D.type, P = D.prod, Y = D.city, C = D.cust;
       for (let i = 0; i < n; i++) {
         const d = day[i];

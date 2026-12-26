@@ -21,7 +21,7 @@ const Store = (() => {
   const idbSet = async (k, v) => { const db = await idb(); if (!db) return; try { db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) { } };
 
   const S = {
-    D: null, name: 'main', sets: {}, deals: null, v: '', loadedAt: 0, checkedAt: 0, ms: 0, source: '',
+    D: null, name: 'main', sets: {}, deals: null, fest: [], v: '', loadedAt: 0, checkedAt: 0, ms: 0, source: '',
     mode: CFG.API_URL ? 'live' : 'demo', onProgress: null, emitStatus: null, askPin: null
   };
   const listeners = [], newListeners = [];
@@ -98,9 +98,9 @@ const Store = (() => {
     await prog('Unzipping…', 40);
     const [m, i] = await Promise.all([build({ gz: r.main.gz, v: r.v }), build({ gz: r.interstate.gz, v: r.v })]);
     await prog('Building tables…', 85);
-    S.sets = { main: m, interstate: i }; S.deals = r.deals || null; S.v = r.v;
+    S.sets = { main: m, interstate: i }; S.deals = r.deals || null; S.fest = r.festivals || []; S.v = r.v;
     S.D = S.sets[S.name] || m; S.loadedAt = Date.now(); S.checkedAt = S.loadedAt; S.source = source; S.ms = performance.now() - t0;
-    idbSet('bundle', { fmt: FMT, v: r.v, savedAt: S.loadedAt, main: m, interstate: i, deals: S.deals });
+    idbSet('bundle', { fmt: FMT, v: r.v, savedAt: S.loadedAt, main: m, interstate: i, deals: S.deals, festivals: S.fest });
   }
 
   /** the sheet changed since the loaded data? (one cheap call, never throws) */
@@ -123,7 +123,7 @@ const Store = (() => {
       }
       const c = await idbGet('bundle');
       if (c && c.fmt === FMT && c.main) {
-        S.sets = { main: c.main, interstate: c.interstate || S.emptySet() }; S.deals = c.deals || null; S.v = c.v;
+        S.sets = { main: c.main, interstate: c.interstate || S.emptySet() }; S.deals = c.deals || null; S.fest = c.festivals || []; S.v = c.v;
         S.D = S.sets[S.name]; S.source = 'Saved on this device'; S.loadedAt = c.savedAt || Date.now();
         S.newer().then(n => { if (n) newListeners.forEach(f => f()); });
         return S.D;

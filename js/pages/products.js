@@ -43,7 +43,7 @@ Pages.products = (() => {
       const x = cu.get(c) || 0, y = cp.get(c) || 0;
       const tip = `Units in the selected dates: ${fmtInt(x)}\n` + (pr ? `Units in the same number of days before (${dLong(pr.from)} – ${dLong(pr.to)}): ${fmtInt(y)}` : 'No earlier period to compare with') + '\nChange = (selected − before) ÷ before.';
       if (!x && !y) return h('span', { class: 'parr flat', title: tip }, '–');
-      if (!y) return h('span', { class: 'parr up', title: tip }, '▲ new');
+      if (y < 20) return h('span', { class: 'parr up', title: tip + '\nFewer than 20 units earlier, so no % is shown.' }, '▲ new');
       const d = (x - y) / y; return h('span', { class: 'parr ' + (d >= 0 ? 'up' : 'down'), title: tip }, (d >= 0 ? '▲ ' : '▼ ') + Math.round(Math.abs(d) * 100) + '%');
     };
     UI.drawer(name, `${dLong(from)} – ${dLong(to)}`, h('div', null,
@@ -78,13 +78,13 @@ Pages.products = (() => {
       h('div', { class: 'legend row' }, D.dict.type.map((t, i) => h('span', { class: 'lg' }, h('i', { style: { background: D.typeColor[i] } }), t.toUpperCase()))));
     UI.wireKpis(els.kpis, [[() => UI.jump(els.tbl), 'Click: jump to the full product list'], [() => UI.jump(els.trend), 'Click: jump to units over time'], [() => UI.jump(els.stack), 'Click: jump to the top products chart'],
       [() => best != null && openProduct(best), 'Click: open the best seller (top buyers, filter)'], [() => UI.jump(els.stack), 'Click: jump to the top products chart']]);
+    els.P = P;                                   // set BEFORE the table renders, so vs-prev uses this period's comparison
     els.tbl.update(allIds);
     // not sold in the period (last sale is all-time, so it ignores the date filter)
     const PL = plast(D); zero.sort((a, b) => PL[b] - PL[a]);
     els.zero.update(zero); 
     els.zn.textContent = zero.length ? zero.length + ' of ' + np + ' products' : 'every product sold';
     mpage = 0; renderMatrix();
-    els.P = P;
   }
   function renderMatrix() {
     const D = Store.D, A = last, ids = els.ids || [], ng = A.ng, names = grpN(D), V = mm === 'u' ? A.mU : mm === 'o' ? A.mO : A.mR;
@@ -114,7 +114,7 @@ Pages.products = (() => {
       { label: 'Orders', align: 'r', get: p => fmtInt(last.o[p]), val: p => last.o[p], csv: p => last.o[p] },
       { label: 'Buyers', align: 'r', get: p => fmtInt(last.b[p]), val: p => last.b[p], csv: p => last.b[p] },
       { label: 'Units / order', align: 'r', get: p => last.o[p] ? (last.u[p] / last.o[p]).toFixed(1) : '—', val: p => last.o[p] ? last.u[p] / last.o[p] : -1 },
-      { label: 'vs prev', align: 'r', get: p => { const d = dl(p); return d == null ? '—' : h('span', { class: 'delta ' + (d >= 0 ? 'good' : 'bad') }, (d >= 0 ? '▲ ' : '▼ ') + pct(Math.abs(d))); }, val: p => dl(p) ?? -9, csv: p => dl(p) == null ? '' : dl(p).toFixed(4) },
+      { label: 'vs prev', align: 'r', get: p => { if (els.P && els.P.u[p] < 20 && last.u[p] > 0) return h('span', { class: 'delta good', title: 'Fewer than 20 units in the earlier period, so no % is shown' }, 'new'); const d = dl(p); return d == null ? '—' : h('span', { class: 'delta ' + (d >= 0 ? 'good' : 'bad') }, (d >= 0 ? '▲ ' : '▼ ') + pct(Math.abs(d))); }, val: p => dl(p) ?? -9, csv: p => dl(p) == null ? '' : dl(p).toFixed(4) },
       { label: 'Trend', get: p => Charts.spark(last.day.subarray(p * last.nd, (p + 1) * last.nd), 'var(--c2)'), val: p => last.u[p], csv: () => '' }] });
     els.mseg = h('div', { class: 'seg' }, [['u', 'Units'], ['o', 'Orders'], ['r', 'Order revenue']].map(([k, t]) => h('button', { type: 'button', 'data-m': k, onclick: () => { mm = k; store.set('pmat', k); renderMatrix(); } }, t)));
     els.mtbl = h('div', { class: 'scrollx' }); els.mpager = h('div', { class: 'mpager' }); els.mnote = h('div', { class: 'kv-hint', style: { fontSize: '12px', margin: '8px 0 0' } }); els.zn = h('span');
