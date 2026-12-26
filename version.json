@@ -1,5 +1,5 @@
 {
- "v": "ksd-v51",
+ "v": "ksd-v53",
  "files": [
   "index.html",
   "css/app.css",
@@ -26,10 +26,7 @@
   "assets/apple-touch-icon.png"
  ],
  "notes": [
-  "Accuracy audit: Products units, buyers, average per day, vs-prev percentages and Overview revenue were rechecked against the raw order lines.",
-  "Fixed: \"vs prev\" on Products could show \"\u2014\" or a stale percentage after switching 30D / All / 7D. The table now always uses the comparison for the dates on screen.",
-  "Products: where the earlier period had fewer than 20 units, the change shows \"new\" instead of a percentage.",
-  "Festivals: add the festival names and dates to a \"Festivals\" tab in the raw sheet. The Overview shows a \"Festivals in the selected dates\" table (orders that day against the average of the 30 days before) and marks each festival on the revenue and orders chart.",
-  "Refresh button: no longer glows again straight after a refresh (data version changes on every upload)."
+  "Manual redeliveries (manual_b2c rows) are no longer counted as sales: not in revenue, orders, units or customers. Their units are shown as \"Redelivered units\" on Products, for the selected dates.",
+  "If the same customer, order ID and order item ID appear more than once, only one line is counted."
  ]
 }

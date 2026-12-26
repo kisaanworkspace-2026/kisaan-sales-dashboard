@@ -56,12 +56,15 @@ Pages.products = (() => {
     const D = Store.D, { from, to } = F.range(), A = last = compute(from, to, 0), pr = F.prevRange(), P = pr ? compute(pr.from, pr.to, 1) : null, np = D.dict.prod.length, nt = D.dict.type.length, nd = A.nd;
     const ids = [], allIds = [], zero = []; for (let p = 0; p < np; p++) { allIds.push(p); if (A.u[p] > 0) ids.push(p); else zero.push(p); } ids.sort((a, b) => A.u[b] - A.u[a]); allIds.sort((a, b) => A.u[b] - A.u[a] || D.dict.prod[a].localeCompare(D.dict.prod[b])); els.ids = ids;
     els.sub.textContent = `${dLong(from)} – ${dLong(to)}` + (F.isActive() ? ' · filtered' : '');
+    // manual redeliveries (items delivered again because of our mistake): units only, never sales
+    const redel = ((D.meta && D.meta.redeliv) || []).reduce((s, x) => (x.d >= from && x.d <= to ? s + x.q : s), 0);
     const best = ids[0], avgU = A.orders ? A.tot / A.orders : 0, top3 = ids.slice(0, 3).reduce((s, p) => s + A.u[p], 0);
     els.kpis.replaceChildren(
       UI.kpi({ label: 'Products sold', value: fmtInt(ids.length), hint: 'of ' + np + ' in range' }),
       UI.kpi({ label: 'Units sold', value: fmtInt(A.tot), delta: P && P.tot ? (A.tot - P.tot) / P.tot : null, hint: 'full range' }),
       UI.kpi({ label: 'Avg units per day', value: fmtInt(A.nd ? A.tot / A.nd : 0), hint: 'across ' + fmtInt(A.nd) + ' days' }),
       UI.kpi({ label: 'Units per order', value: avgU.toFixed(1), hint: fmtInt(A.orders) + ' orders' }),
+      UI.kpi({ label: 'Redelivered units', value: fmtInt(redel), hint: 'our mistake · not sales' }),
       UI.kpi({ label: 'Best seller', value: best != null ? D.dict.prod[best] : '—', hint: best != null ? fmtInt(A.u[best]) + ' units' : '' }));
     // units over time (all selected products)
     const g = nd < 45 ? 1 : nd < 190 ? 7 : 30, x = [], u = [], o = [];

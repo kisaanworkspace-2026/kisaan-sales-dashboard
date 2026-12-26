@@ -17,9 +17,10 @@ Pages.customers = (() => {
       const c = D.cust[i], d = D.day[i], b = Math.floor((d - from) / g), k = D.oi[i];
       A.units[c] += D.qty[i];
       if (A.lastB[c] !== b) { A.lastB[c] = b; A.act[b]++; }
-      if (A.ord[c] === 0 && A.units[c] > 0) { A.active.push(c); const isNew = D.cFirst[c] >= from; if (isNew) { A.newC++; A.neu[Math.floor((D.cFirst[c] - from) / g)]++; } else A.retC++; }
       if (!seenO[k]) { seenO[k] = 1; A.ord[c]++; A.rev[c] += D.oTotal[k]; A.orders++; A.rev0 += D.oTotal[k]; if (D.cFirst[c] >= from) A.newRev += D.oTotal[k]; else A.retRev += D.oTotal[k]; if (d > A.lastIn[c]) A.lastIn[c] = d; }
     }
+    // active = any customer with at least one order in the dates (same rule as the Overview). Done after the loop so a first line with zero units cannot drop a customer.
+    for (let c = 0; c < D.custName.length; c++) if (A.ord[c] > 0) { A.active.push(c); const isNew = D.cFirst[c] >= from; if (isNew) { A.newC++; A.neu[Math.floor((D.cFirst[c] - from) / g)]++; } else A.retC++; }
     return A;
   }
   /* per customer over ALL dates, but using the global filters (product, city, order type, store type, weekday, search, region).

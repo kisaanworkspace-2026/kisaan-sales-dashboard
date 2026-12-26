@@ -13,7 +13,7 @@ Pages.deals = (() => {
   const info = t => `<span class="tip" title="${esc(t)}">ⓘ</span>`;
   /* The deal data comes from the same single load as the sales data (Store.deals). No separate request. */
   function current() {
-    D = Store.deals || { deals: [], rows: [], names: {}, lastDay: '', asOf: '' };
+    D = (Store.deals && Array.isArray(Store.deals.deals)) ? Store.deals : { deals: [], rows: [], names: {}, lastDay: '', asOf: '' };
     if (!st.from) { st.from = D.deals.reduce((m, d) => (d.start && (!m || d.start < m) ? d.start : m), '') || D.lastDay || D.asOf; st.to = D.lastDay || D.asOf; }
     return D;
   }

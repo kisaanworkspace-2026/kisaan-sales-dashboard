@@ -1,5 +1,21 @@
 [
  {
+  "v": "ksd-v53",
+  "date": "2026-12-26",
+  "notes": [
+   "Manual redeliveries (manual_b2c rows) are no longer counted as sales: not in revenue, orders, units or customers. Their units are shown as \"Redelivered units\" on Products, for the selected dates.",
+   "If the same customer, order ID and order item ID appear more than once, only one line is counted."
+  ]
+ },
+ {
+  "v": "ksd-v52",
+  "date": "2026-12-26",
+  "notes": [
+   "Customers page: \"Active customers\" now counts the same customers as the Overview (a customer whose first line in the dates had zero units was being dropped). Example: All dates 4,765 → 4,767.",
+   "Deals page: no longer fails when the deals tab is empty."
+  ]
+ },
+ {
   "v": "ksd-v51",
   "date": "2026-12-26",
   "notes": [
