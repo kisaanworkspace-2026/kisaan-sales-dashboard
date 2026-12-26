@@ -37,7 +37,9 @@ const Charts = {
         svg.append(s('path', { d: 'M' + pts.map(p => p.join(',')).join('L') + `L${pts[n - 1][0]},${pya(0)}L${pts[0][0]},${pya(0)}Z`, class: 'area' }));
         svg.append(s('path', { d: 'M' + pts.map(p => p.join(',')).join('L'), class: 'line' }));
       }
-      (o.marks || []).forEach(mk => { if (mk.i < 0 || mk.i >= n) return; const x = px(mk.i); svg.append(s('line', { x1: x, x2: x, y1: M.t, y2: M.t + ih, class: 'fest' }), s('text', { x: x + 4, y: M.t + 11, class: 'ax festl' }, mk.label)); });
+      const festStack = {};
+      (o.marks || []).forEach(mk => { if (mk.i < 0 || mk.i >= n) return; const x = px(mk.i), k = festStack[mk.i] || 0; festStack[mk.i] = k + 1; svg.append(s('line', { x1: x, x2: x, y1: M.t, y2: M.t + ih, class: 'fest' }), s('text', { x: x + 4, y: M.t + 11 + k * 13, class: 'ax festl' }, mk.label)); });
+      if (o.c) { const yc = nice(Math.max(1, ...o.c.data)), pyc = v => M.t + ih - v / yc.max * ih, cp = o.c.data.map((v, i) => [px(i), pyc(v)]); if (n > 1) svg.append(s('path', { d: 'M' + cp.map(p => p.join(',')).join('L'), class: 'uline' })); cp.forEach(p => svg.append(s('circle', { cx: p[0], cy: p[1], r: 2, class: 'udot' }))); }
       if (n <= 45) pts.forEach(p => svg.append(s('circle', { cx: p[0], cy: p[1], r: 2.6, class: 'dot' })));
       const every = Math.ceil(n / Math.max(2, Math.floor(iw / 70)));
       o.x.forEach((_, i) => { if (i % every === 0) svg.append(s('text', { x: px(i), y: H - 6, class: 'ax', 'text-anchor': 'middle' }, o.tick(i))); });
@@ -47,7 +49,7 @@ const Charts = {
         const r = ov.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((ev.clientX - r.left) / r.width * n)));
         cross.setAttribute('x1', px(i)); cross.setAttribute('x2', px(i)); cross.style.display = '';
         hot.setAttribute('cx', px(i)); hot.setAttribute('cy', pya(o.a.data[i])); hot.style.display = '';
-        Tip.show(`<b>${o.label(i)}</b><div class="tr"><i style="background:var(--c1)"></i>${o.a.name}<span>${o.a.fmt(o.a.data[i])}</span></div><div class="tr"><i style="background:var(--c2)"></i>${o.b.name}<span>${o.b.fmt(o.b.data[i])}</span></div>${o.target ? `<div class="tr dimt">Target<span>${o.a.fmt(o.target[i])}</span></div>` : ''}`, ev);
+        Tip.show(`<b>${o.label(i)}</b><div class="tr"><i style="background:var(--c1)"></i>${o.a.name}<span>${o.a.fmt(o.a.data[i])}</span></div><div class="tr"><i style="background:var(--c2)"></i>${o.b.name}<span>${o.b.fmt(o.b.data[i])}</span></div>${o.c ? `<div class="tr"><i style="background:var(--c3)"></i>${o.c.name}<span>${o.c.fmt(o.c.data[i])}</span></div>` : ''}${o.target ? `<div class="tr dimt">Target<span>${o.a.fmt(o.target[i])}</span></div>` : ''}`, ev);
       });
       ov.addEventListener('mouseleave', () => { cross.style.display = hot.style.display = 'none'; Tip.hide(); });
       svg.append(cross, hot, ov); el.append(svg);

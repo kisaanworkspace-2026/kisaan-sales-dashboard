@@ -1,5 +1,15 @@
 [
  {
+  "v": "ksd-v54",
+  "date": "2026-12-26",
+  "notes": [
+   "Revenue & orders chart: units added as a dashed line (own scale) and in the hover tooltip.",
+   "Festival names on the chart are stacked, so festivals in the same month no longer overlap.",
+   "Festivals card moved to the bottom of the Overview, so the cards above it fill the page with no gap.",
+   "Festival table: click a festival to see the products sold in the 30 days up to and including the festival day, biggest first."
+  ]
+ },
+ {
   "v": "ksd-v53",
   "date": "2026-12-26",
   "notes": [

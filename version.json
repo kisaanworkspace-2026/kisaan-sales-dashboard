@@ -1,5 +1,5 @@
 {
- "v": "ksd-v53",
+ "v": "ksd-v54",
  "files": [
   "index.html",
   "css/app.css",
@@ -26,7 +26,9 @@
   "assets/apple-touch-icon.png"
  ],
  "notes": [
-  "Manual redeliveries (manual_b2c rows) are no longer counted as sales: not in revenue, orders, units or customers. Their units are shown as \"Redelivered units\" on Products, for the selected dates.",
-  "If the same customer, order ID and order item ID appear more than once, only one line is counted."
+  "Revenue & orders chart: units added as a dashed line (own scale) and in the hover tooltip.",
+  "Festival names on the chart are stacked, so festivals in the same month no longer overlap.",
+  "Festivals card moved to the bottom of the Overview, so the cards above it fill the page with no gap.",
+  "Festival table: click a festival to see the products sold in the 30 days up to and including the festival day, biggest first."
  ]
 }

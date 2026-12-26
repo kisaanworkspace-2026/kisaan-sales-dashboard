@@ -432,3 +432,5 @@ main:after{content:"";display:block;height:50px}
 .fest{stroke:var(--c3);stroke-dasharray:4 3;stroke-width:1.3;opacity:.9}
 .festl{fill:var(--c3);font-size:10.5px;font-weight:700}
 .festtbl .up{color:var(--good);font-weight:700}.festtbl .down{color:var(--bad);font-weight:700}
+.uline{fill:none;stroke:var(--c3);stroke-width:1.6;stroke-dasharray:2 3}
+.udot{fill:var(--c3)}

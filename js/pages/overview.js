@@ -54,13 +54,38 @@ Pages.overview = (() => {
       return { name: f.name, day: f.day, n, base, days: c, pct: base ? (n - base) / base : null };
     });
   }
+  /** products sold in the 30 days up to and including the festival day (selected filters), biggest first */
+  function festProducts(f) {
+    const D = Store.D, sel = F.mask(D.minDay, D.maxDay, 0), u = new Float64Array(D.dict.prod.length);
+    for (let i = 0; i < D.n; i++) if (sel[i] && D.day[i] >= f.day - 29 && D.day[i] <= f.day) u[D.prod[i]] += D.qty[i];
+    const rows = [...u].map((v, p) => [p, v]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    const tot = rows.reduce((t, x) => t + x[1], 0);
+    return { tot, rows: rows.map(([p, v]) => ({ name: D.dict.prod[p], units: v, share: tot ? v / tot : 0 })) };
+  }
+  /** festival table; click a festival to open its product list below it */
+  function festTable(fest) {
+    if (!fest.length) return h('p', { class: 'mut' }, (Store.fest || []).length ? 'No festivals fall in the selected dates.' : 'No festivals loaded. Add the festival names and dates to the "Festivals" tab in the raw sheet.');
+    const body = h('tbody', null);
+    fest.forEach(f => {
+      const sub = h('tr', { style: { display: 'none' } }, h('td', { colspan: 5, style: { padding: '4px 0 14px' } }));
+      const row = h('tr', { class: 'click', title: 'Click to see products sold in the 30 days up to this festival', onclick: () => {
+        const open = sub.style.display === 'none';
+        if (open && !sub.dataset.built) { const P = festProducts(f); sub.dataset.built = 1; sub.firstChild.replaceChildren(P.rows.length ? h('table', { class: 'lines' }, h('thead', null, h('tr', null, h('th', null, 'Product (30 days up to ' + dLong(f.day) + ')'), h('th', { class: 'r' }, 'Units'), h('th', { class: 'r' }, 'Share'))), h('tbody', null, P.rows.map(r => h('tr', null, h('td', null, r.name), h('td', { class: 'r' }, fmtInt(r.units)), h('td', { class: 'r' }, pct(r.share)))))) : h('p', { class: 'mut' }, 'No units sold in these 30 days.')); }
+        sub.style.display = open ? '' : 'none'; row.firstChild.textContent = (open ? '▾ ' : '▸ ') + f.name;
+      } },
+        h('td', { class: 'strong' }, '▸ ' + f.name), h('td', null, dLong(f.day)), h('td', { class: 'r' }, fmtInt(f.n)), h('td', { class: 'r', title: 'Based on ' + f.days + ' days' }, f.days ? f.base.toFixed(1) : '—'),
+        h('td', { class: 'r' }, f.pct == null ? h('span', { class: 'mut' }, 'no baseline') : h('span', { class: f.pct >= 0 ? 'up' : 'down' }, (f.pct >= 0 ? '▲ ' : '▼ ') + pct(Math.abs(f.pct), 0))));
+      body.append(row, sub);
+    });
+    return h('table', { class: 'lines festtbl' }, h('thead', null, h('tr', null, h('th', null, 'Festival'), h('th', null, 'Date'), h('th', { class: 'r' }, 'Orders that day'), h('th', { class: 'r', title: 'Average orders per day over the 30 days before the festival' }, '30-day daily average'), h('th', { class: 'r' }, 'Change'))), body);
+  }
   function buckets(from, to, A) {
     const g = gran === 'auto' ? (to - from < 45 ? 'day' : to - from < 190 ? 'week' : 'month') : gran;
     const key = d => g === 'day' ? d : g === 'week' ? weekStart(d) : monthStart(d), m = new Map();
-    for (let d = from; d <= to; d++) { const k = key(d), e = m.get(k) || m.set(k, { r: 0, o: 0 }).get(k); e.r += A.revDay[d - from]; e.o += A.ordDay[d - from]; }
+    for (let d = from; d <= to; d++) { const k = key(d), e = m.get(k) || m.set(k, { r: 0, o: 0, u: 0 }).get(k); e.r += A.revDay[d - from]; e.o += A.ordDay[d - from]; e.u += A.unitDay[d - from]; }
     const x = [...m.keys()];
     const mon = d => { const t = dt(d); return MON[t.getUTCMonth()] + ' ' + t.getUTCFullYear(); };
-    return { g, x, a: x.map(k => m.get(k).r), b: x.map(k => m.get(k).o),
+    return { g, x, a: x.map(k => m.get(k).r), b: x.map(k => m.get(k).o), u: x.map(k => m.get(k).u),
       label: g === 'day' ? dLong : g === 'week' ? d => 'Week of ' + dLong(d) : mon, tick: g === 'month' ? d => MON[dt(d).getUTCMonth()] + " '" + String(dt(d).getUTCFullYear()).slice(2) : dShort };
   }
 
@@ -100,11 +125,10 @@ Pages.overview = (() => {
     const B = buckets(from, to, A);
     const fest = festRows(from, to);
     const marks = fest.map(f => ({ i: B.x.findIndex((x, i) => f.day >= x && (i === B.x.length - 1 || f.day < B.x[i + 1])), label: f.name }));
-    els.fest.replaceChildren(fest.length ? h('table', { class: 'lines festtbl' }, h('thead', null, h('tr', null, h('th', null, 'Festival'), h('th', null, 'Date'), h('th', { class: 'r' }, 'Orders that day'), h('th', { class: 'r', title: 'Average orders per day over the 30 days before the festival' }, '30-day daily average'), h('th', { class: 'r' }, 'Change'))),
-      h('tbody', null, fest.map(f => h('tr', null, h('td', { class: 'strong' }, f.name), h('td', null, dLong(f.day)), h('td', { class: 'r' }, fmtInt(f.n)), h('td', { class: 'r', title: 'Based on ' + f.days + ' days' }, f.days ? f.base.toFixed(1) : '—'), h('td', { class: 'r' }, f.pct == null ? h('span', { class: 'mut' }, 'no baseline') : h('span', { class: f.pct >= 0 ? 'up' : 'down' }, (f.pct >= 0 ? '▲ ' : '▼ ') + pct(Math.abs(f.pct), 0))))))) : h('p', { class: 'mut' }, (Store.fest || []).length ? 'No festivals fall in the selected dates.' : 'No festivals loaded. Add the festival names and dates to the "Festivals" tab in the raw sheet.'));
+    els.fest.replaceChildren(festTable(fest));
     const tg = target > 0 ? B.x.map((d, i) => target * (B.g === 'day' ? 1 : B.g === 'week' ? Math.min(7, to - d + 1) : Math.min(new Date(Date.UTC(dt(d).getUTCFullYear(), dt(d).getUTCMonth() + 1, 0)).getUTCDate(), to - d + 1))) : null;
     insights(from, to, A, P);
-    Charts.trend(els.trend, { target: tg, marks, x: B.x, a: { name: 'Revenue', data: B.a, fmt: money2, axis: moneyC }, b: { name: 'Orders', data: B.b, fmt: fmtInt }, label: i => B.label(B.x[i]), tick: i => B.tick(B.x[i]) });
+    Charts.trend(els.trend, { target: tg, marks, x: B.x, a: { name: 'Revenue', data: B.a, fmt: money2, axis: moneyC }, b: { name: 'Orders', data: B.b, fmt: fmtInt }, c: { name: 'Units', data: B.u, fmt: fmtInt }, label: i => B.label(B.x[i]), tick: i => B.tick(B.x[i]) });
     els.gran.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.g === (gran === 'auto' ? B.g : gran)));
 
     Charts.donut(els.type, top(A.type, 9, i => A.type[i] > 0).map(i => ({ key: D.dict.type[i], label: D.dict.type[i].toUpperCase(), value: A.type[i], color: D.typeColor[i] })),
@@ -139,14 +163,14 @@ Pages.overview = (() => {
       { label: 'Amount', align: 'r', get: k => money2(D.oTotal[k]), val: k => D.oTotal[k] }] });
     root.replaceChildren(h('div', { class: 'pagehead' }, h('h2', null, 'Overview'), els.sub, h('button', { class: 'btn', style: { marginLeft: 'auto' }, onclick: setTarget }, '🎯 Daily target')), els.insights, els.kpis,
       h('div', { class: 'grid' },
-        UI.card('Revenue & orders over time', els.trend, { span: 8, sub: 'Area = revenue (left axis) · bars = orders (right axis)', tools: els.gran }),
-        UI.card('Festivals in the selected dates', els.fest, { span: 12, sub: 'Orders on the festival day compared with the average of the 30 days before it · orange lines on the chart mark festivals' }),
+        UI.card('Revenue & orders over time', els.trend, { span: 8, sub: 'Area = revenue (left axis) · bars = orders (right axis) · dashed line = units (own scale, see tooltip)', tools: els.gran }),
         UI.card('Revenue by order type', els.type, { span: 4, sub: 'Click a slice to filter' }),
         UI.card('Top products', els.prod, { span: 4, sub: 'By units sold · click to filter' }),
         UI.card('Top cities', els.city, { span: 4, sub: 'By revenue · click to filter' }),
         UI.card('Revenue by weekday', els.dow, { span: 4, sub: 'Click a day to filter' }),
         UI.card(Store.name === 'interstate' ? 'All customers' : 'Top customers', els.cust, { span: 6, sub: Store.name === 'interstate' ? 'Every customer with an order in the selected period' : 'By revenue in the selected period' }),
-        UI.card('Largest orders', els.big, { span: 6, sub: 'Click a row to see the order lines' })));
+        UI.card('Largest orders', els.big, { span: 6, sub: 'Click a row to see the order lines' }),
+        UI.card('Festivals in the selected dates', els.fest, { span: 12, sub: 'Click a festival to see its products (30 days up to the festival day) · change = festival-day orders vs the average of the 30 days before' })));
   }
   return { title: 'Overview', mount, update };
 })();
