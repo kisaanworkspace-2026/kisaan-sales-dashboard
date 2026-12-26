@@ -434,3 +434,4 @@ main:after{content:"";display:block;height:50px}
 .festtbl .up{color:var(--good);font-weight:700}.festtbl .down{color:var(--bad);font-weight:700}
 .uline{fill:none;stroke:var(--c3);stroke-width:1.6;stroke-dasharray:2 3}
 .udot{fill:var(--c3)}
+.nudge-x{margin-left:6px;border:0;background:rgba(255,255,255,.18);color:inherit;border-radius:999px;width:20px;height:20px;line-height:18px;font-weight:800;cursor:pointer;padding:0}

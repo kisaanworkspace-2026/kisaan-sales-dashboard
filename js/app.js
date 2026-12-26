@@ -22,7 +22,7 @@ const NAV = [
    APP_VERSION must equal VERSION in sw.js and "v" in version.json (tools/release.py bumps all three). The page asks version.json (never cached) at start,
    every 5 minutes and when the tab is opened again. If it differs, a popup asks the person to refresh; the button does what Ctrl+Shift+R does:
    clears the app-shell caches, unregisters the service worker, re-downloads every file bypassing the browser cache, and reloads. Data (IndexedDB) and the PIN are kept. */
-const APP_VERSION = 'ksd-v54';
+const APP_VERSION = 'ksd-v55';
 /* Shared idle nudge: glows the Refresh button, shows a label and a "●" tab-title badge.
    Keys: 'data' (sheet changed) and 'version' (new app version). Cleared with off(). */
 const Nudge = (() => {
@@ -30,10 +30,18 @@ const Nudge = (() => {
   function paint() {
     const b = document.getElementById('refresh'), l = document.getElementById('nudge'), keys = Object.keys(want);
     if (b) b.classList.toggle('nudge', keys.length > 0);
-    if (l) l.textContent = want.version ? 'New version available' : want.data ? 'New data is available' : '';
+    label(l, want.version ? 'version' : 'data');
     document.title = (keys.length ? '● ' : '') + base;
   }
-  return { on(k) { want[k] = true; paint(); }, off(k) { delete want[k]; paint(); }, has(k) { return !!want[k]; } };
+  // "Ignore" hides the glow until the page is reloaded; a new upload (force) or a refresh still shows it again
+  const ignored = {};
+  function label(l, k) {
+    if (!l) return;
+    const txt = want.version ? 'New version available' : want.data ? 'New data is available' : '';
+    l.replaceChildren(...(txt ? [txt, ' ', h('button', { type: 'button', class: 'nudge-x', title: 'Ignore until the page is reloaded', 'aria-label': 'Ignore this update', onclick: e => { e.stopPropagation(); ignored[k || 'data'] = true; delete want[k || 'data']; paint(); } }, '×')] : []));
+  }
+  function off(k) { delete want[k]; if (k === 'data') ignored.data = false; paint(); }
+  return { on(k, force) { if (ignored[k] && !force) return; want[k] = true; paint(); }, off, has(k) { return !!want[k]; } };
 })();
 const Updater = (() => {
   let shown = false;
@@ -218,7 +226,7 @@ function openUpload() {
       }
       log.replaceChildren(h('b', null, 'Done. ' + added.toLocaleString('en-AU') + ' new lines added, ' + updated.toLocaleString('en-AU') + ' existing lines overwritten' + (skipped ? ', ' + skipped.toLocaleString('en-AU') + ' repeated lines ignored' : '') + '. Latest delivery date: ' + (last || '–') + '. Sheet now has ' + total.toLocaleString('en-AU') + ' lines.'));
       fill.style.width = '100%';
-      if (added || updated) { Nudge.on('data'); toast('Sheet updated — press Refresh'); log.after(h('button', { class: 'btn primary', type: 'button', style: { marginTop: '10px' }, onclick: () => { UI.closeDrawer(); $('#refresh').click(); } }, 'Refresh dashboard now')); }
+      if (added || updated) { Nudge.on('data', true); toast('Sheet updated — press Refresh'); log.after(h('button', { class: 'btn primary', type: 'button', style: { marginTop: '10px' }, onclick: () => { UI.closeDrawer(); $('#refresh').click(); } }, 'Refresh dashboard now')); }
     } catch (e) {
       log.replaceChildren(h('span', { class: 'bad' }, 'Upload stopped: ' + e.message + '. Lines sent before this point are already saved; you can send the file again safely.'));
       btn.disabled = false;
@@ -245,7 +253,8 @@ async function openWhatsNew() {
       if (m.rows < prev) statusEl.append(h('span', { class: 'warn', title: 'The previous load had ' + fmtInt(prev) + ' rows. If rows were not deleted on purpose, check the Google Sheet.' }, ` · ⚠ ${fmtInt(prev - m.rows)} fewer rows than last time`));
       try { localStorage.setItem('ksd_rows_all', String(Math.max(m.rows, 0))); } catch (e) { }
     }
-    if (m && m.sheetRows > m.rows + (w.skipped || 0) + 0 && w.skipped) statusEl.append(h('span', { class: 'warn', title: 'Rows with a missing order id or an unreadable date are skipped. Check the Sheet.' }, ` · ⚠ ${fmtInt(w.skipped)} rows skipped`));
+    if (w.repeats) statusEl.append(h('span', { title: 'Lines whose customer, order id and order item id were already in the sheet. Only the first copy is counted. Listed in the Sheet data check.' }, ` · ${fmtInt(w.repeats)} repeated lines ignored`));
+    if (m && m.sheetRows > m.rows + (w.skipped || 0) + (w.repeats || 0) && w.skipped) statusEl.append(h('span', { class: 'warn', title: 'Rows with a missing order id or an unreadable date are skipped. Check the Sheet.' }, ` · ⚠ ${fmtInt(w.skipped)} rows skipped`));
     if (w.swapped) statusEl.append(h('span', { class: 'warn', title: 'Dates written day/month were read as month/day by Google Sheets. They were corrected automatically. Tip: File > Settings > Locale = Australia or India.' }, ` · ⚠ ${fmtInt(w.swapped)} dates auto-corrected`));
     const ck = D.check || (m && m.check); if (ck && ((ck.conflicts && ck.conflicts.length) || (ck.missing && ck.missing.length) || (ck.dupIds && ck.dupIds.length) || ck.noRegion || (ck.noTab && (ck.noTab.b2b || ck.noTab.other)) || ck.soldInSales || (ck.interNoSales && ck.interNoSales.length))) {
       const lines = [];

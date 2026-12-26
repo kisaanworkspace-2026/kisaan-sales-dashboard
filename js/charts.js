@@ -38,7 +38,7 @@ const Charts = {
         svg.append(s('path', { d: 'M' + pts.map(p => p.join(',')).join('L'), class: 'line' }));
       }
       const festStack = {};
-      (o.marks || []).forEach(mk => { if (mk.i < 0 || mk.i >= n) return; const x = px(mk.i), k = festStack[mk.i] || 0; festStack[mk.i] = k + 1; svg.append(s('line', { x1: x, x2: x, y1: M.t, y2: M.t + ih, class: 'fest' }), s('text', { x: x + 4, y: M.t + 11 + k * 13, class: 'ax festl' }, mk.label)); });
+      (o.marks || []).forEach(mk => { if (mk.i < 0 || mk.i >= n) return; const x = px(mk.i), k = festStack[mk.i] || 0; festStack[mk.i] = k + 1; svg.append(s('line', { x1: x, x2: x, y1: M.t, y2: M.t + ih, class: 'fest' }), s('text', { x: 0, y: 0, transform: `translate(${x + 4 + k * 13},${M.t + 6}) rotate(90)`, class: 'ax festl' }, mk.label)); });
       if (o.c) { const yc = nice(Math.max(1, ...o.c.data)), pyc = v => M.t + ih - v / yc.max * ih, cp = o.c.data.map((v, i) => [px(i), pyc(v)]); if (n > 1) svg.append(s('path', { d: 'M' + cp.map(p => p.join(',')).join('L'), class: 'uline' })); cp.forEach(p => svg.append(s('circle', { cx: p[0], cy: p[1], r: 2, class: 'udot' }))); }
       if (n <= 45) pts.forEach(p => svg.append(s('circle', { cx: p[0], cy: p[1], r: 2.6, class: 'dot' })));
       const every = Math.ceil(n / Math.max(2, Math.floor(iw / 70)));

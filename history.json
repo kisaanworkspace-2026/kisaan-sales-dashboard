@@ -1,5 +1,14 @@
 [
  {
+  "v": "ksd-v55",
+  "date": "2026-12-26",
+  "notes": [
+   "Festival names on the revenue chart are now written vertically, so they no longer run into each other.",
+   "Repeated lines (same customer, order ID and item ID) are shown as \"repeated lines ignored\" with the count, instead of \"rows skipped\". Only the first copy is counted, including for redelivery lines.",
+   "\"New data is available\": an × button ignores the update until the page is reloaded. A new upload or a refresh shows it again."
+  ]
+ },
+ {
   "v": "ksd-v54",
   "date": "2026-12-26",
   "notes": [

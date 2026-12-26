@@ -1,5 +1,5 @@
 {
- "v": "ksd-v54",
+ "v": "ksd-v55",
  "files": [
   "index.html",
   "css/app.css",
@@ -26,9 +26,8 @@
   "assets/apple-touch-icon.png"
  ],
  "notes": [
-  "Revenue & orders chart: units added as a dashed line (own scale) and in the hover tooltip.",
-  "Festival names on the chart are stacked, so festivals in the same month no longer overlap.",
-  "Festivals card moved to the bottom of the Overview, so the cards above it fill the page with no gap.",
-  "Festival table: click a festival to see the products sold in the 30 days up to and including the festival day, biggest first."
+  "Festival names on the revenue chart are now written vertically, so they no longer run into each other.",
+  "Repeated lines (same customer, order ID and item ID) are shown as \"repeated lines ignored\" with the count, instead of \"rows skipped\". Only the first copy is counted, including for redelivery lines.",
+  "\"New data is available\": an \u00d7 button ignores the update until the page is reloaded. A new upload or a refresh shows it again."
  ]
 }
